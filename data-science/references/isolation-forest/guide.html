@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Isolation Forestの仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>Isolation Forestの仕組み</b>
+    <a href="#isolate">孤立しやすさを測る</a>
+    <a href="#forest">森で平均する</a>
+    <a href="#score">スコアの求め方</a>
+    <a href="#reason">理由の求め方</a>
+    <a href="#choose">向くデータ・向かないデータ</a>
+    <a href="#read">結果の読み方</a>
+    <a href="#run">このスキルでの実行</a>
+    <a href="#words">用語</a>
+  </nav>
+  <main>
+    <h1>Isolation Forestは、すぐ孤立するデータを異常とみなす</h1>
+    <p class="lead">Isolation Forestは、データを無作為に区切っていき、少ない回数で1点だけになるものを異常の候補とする手法です。「何が異常か」の正解がなくても使えます。</p>
+    <p>不正な取引、機械の故障の兆し、入力ミスなど、まず人が見るべきデータを絞り込むために使います。</p>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+
+    <h2 id="isolate">離れた点は、少ない区切りで孤立する</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/isolate.jpg" src="assets/isolate.mp4" aria-label="離れた点と群れの中の点を無作為に区切り、孤立するまでの回数を比べる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 仲間から離れた点を見つけたい</button></li>
+        <li><button type="button" data-t="4.6">2. 離れた点は、すぐに孤立する</button></li>
+        <li><button type="button" data-t="9.8">3. 群れの中の点は、なかなか孤立しない</button></li>
+        <li><button type="button" data-t="21.2">4. 孤立までの回数が、異常さの物差しになる</button></li>
+      </ol>
+    </figure>
+    <p>多くの方法は、正常なデータの形を先に学び、そこから外れたものを探します。Isolation Forestは異常そのものの性質、つまり「数が少なく、離れている」ことを直接使います。距離を計算しないため、件数や変数が多くても速く動きます。</p>
+
+    <h2 id="forest">たくさんの木で平均する</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/forest.jpg" src="assets/forest.mp4" aria-label="木の本数を増やすと異常らしさの地図が安定し、候補の線を人が決める動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 1回の区切りだけでは、でたらめ</button></li>
+        <li><button type="button" data-t="5.1">2. 木を増やして平均すると、形が見えてくる</button></li>
+        <li><button type="button" data-t="15.6">3. 森の平均が、異常スコア</button></li>
+        <li><button type="button" data-t="19.7">4. どこまでを候補とするかは、人が決める</button></li>
+      </ol>
+    </figure>
+    <p>1本の木は、最大256件だけを抜き出して作ります。全件を使わないほうが、異常が群れに埋もれにくく、計算も速くなります。</p>
+
+    <h2 id="score">スコアの求め方</h2>
+    <p><i>E(h)</i> は孤立までの平均回数、<i>c(n)</i> は <i>n</i> 件の場合の標準的な回数です。割り算をして、件数による違いをならします。</p>
+    <div class="formula"><math display="block"><mtext>スコア</mtext><mo>=</mo><msup><mn>2</mn><mrow><mo>−</mo><mi>E</mi><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo><mo>/</mo><mi>c</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></msup></math></div>
+    <p>256件なら、標準的な回数は約10.2回です。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>孤立までの平均回数</th><th>スコア</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>3回</td><td>0.82</td><td>はっきり孤立している</td></tr>
+        <tr><td>7.5回</td><td>0.60</td><td>変わっている</td></tr>
+        <tr><td>10.2回</td><td>0.50</td><td>普通</td></tr>
+        <tr><td>12回</td><td>0.44</td><td>群れの中にいる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="reason">理由の求め方</h2>
+    <p>スコアだけでは、どこが変なのか分かりません。このスキルでは、候補の変数を1つずつ中央値に置き換え、スコアが最も大きく下がった変数を理由として示します。「この値さえ普通なら、目立たなかった」という変数です。</p>
+    <p>「変数の組み合わせ」と出たときは、1つの値だけでは説明できません。例えば「身長は普通、体重も普通、しかし両方の組み合わせは珍しい」ような場合です。</p>
+
+    <h2 id="choose">向くデータ・向かないデータ</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>異常の例がほとんどない</td><td>向く</td><td>正解がなくても順位を付けられる</td></tr>
+        <tr><td>変数が多い</td><td>向く</td><td>距離を使わず、無作為に選んだ変数で区切るため速い</td></tr>
+        <tr><td>異常かどうかの正解が十分にある</td><td>不向き</td><td>分類の手法（<a href="../lightgbm/guide.html">LightGBM</a>など）のほうが、異常の特徴を直接学べる</td></tr>
+        <tr><td>異常がまとまって大量にある</td><td>不向き</td><td>異常どうしが仲間になり、孤立しなくなる</td></tr>
+        <tr><td>群れの内側のすき間にある異常</td><td>苦手</td><td>縦横の区切りだけでは、孤立しにくい</td></tr>
+        <tr><td>時系列の急な変化</td><td>注意</td><td>前後の順番は見ない。前日との差などの列を先に作る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">結果の読み方</h2>
+    <div class="note"><p>候補の件数は、自分で決めた割合（初期設定は上位1%）で決まります。異常がないデータでも、必ず1%が候補に挙がります。</p></div>
+    <ol>
+      <li><b>最大スコアを見る。</b> 0.6を超えるものがなければ、はっきり孤立したデータはありません。</li>
+      <li><b>分布の図を見る。</b> 候補が他と離れていれば境目は明確です。地続きなら、線の位置に強い根拠はありません。</li>
+      <li><b>候補を1件ずつ確かめる。</b> 珍しいことと、悪いことは違います。優良顧客が「異常」として挙がることもよくあります。</li>
+    </ol>
+    <p>確かめた結果（本当の異常だったか）を記録しておくと、後で分類の手法に切り替えられます。</p>
+
+    <h2 id="run">このスキルでの実行</h2>
+    <p>Claudeに「おかしな取引がないか調べて」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 1. 手法が求める形に変換する
+python references/data-conversion/scripts/convert.py data.csv --method isolation-forest --out prepared
+
+# 2. 解析し、レポートを作る
+python references/isolation-forest/scripts/train.py --data prepared --out results
+
+# 3. 新しいデータに当てはめる
+python references/isolation-forest/scripts/predict.py new.csv --model results --out output.csv</code></pre>
+    <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+    <p>候補の割合を変えるときは、2のコマンドに <code>--rate 0.02</code> のように付けます。</p>
+
+    <h2 id="words">用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>異常検知</td><td>他と様子の違うデータを見つけること</td></tr>
+        <tr><td>孤立</td><td>区切られた範囲の中に、その1点しかない状態</td></tr>
+        <tr><td>決定木</td><td>区切りを順に重ねた構造。この手法では、区切り方を無作為に決める</td></tr>
+        <tr><td>教師なし学習</td><td>正解の列を使わない学習</td></tr>
+      </tbody>
+    </table></div>
+    <p>元の論文は、Liuほか「Isolation Forest」（2008年）です。</p>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

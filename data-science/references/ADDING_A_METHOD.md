@@ -1,0 +1,58 @@
+# 手法の追加
+
+`references/<手法id>/` を作ると、入口の一覧と候補の判定に自動で加わる。`SKILL.md` の変更は要らない。
+人が読む解説一覧 `index.html` は、最後に `scripts/build_index.py` で作り直す。
+
+```
+references/<手法id>/
+├── method.json          要件と入力仕様
+├── REFERENCE.md         Claudeが読む手順。解析のたびに読まれるので1500文字以内
+├── guide.html           人が読む解説（動画つき）
+├── assets/              動画(.mp4)と、同名の静止画(.jpg)
+└── scripts/
+    ├── train.py など    解析プログラム
+    └── make_videos.py   動画を作るプログラム
+```
+
+## 1. method.json
+
+`references/lightgbm/method.json` を写して書き換える。`tasks` は、正解を使う手法なら `regression` / `binary` / `multiclass` から選ぶ。
+正解を使わない手法は `requires_target` を `false` にし、`clustering` などの名前を付ける（新しい名前は `scripts/profile_data.py` と `scripts/build_index.py` の `TASKS` に加える）。
+`input` は次の値から選ぶ。変換プログラムがこれを読んで、データの形を合わせる。
+
+| 項目 | 値 | 選び方 |
+|---|---|---|
+| `layout` | `tabular_2d` / `sequence_3d` | 時点の並びを直接扱う手法（LSTMなど）は `sequence_3d` |
+| `categorical` | `codes` / `onehot` | 番号の大小を意味として扱ってしまう手法（線形回帰、SVMなど）は `onehot` |
+| `missing` | `allow` / `impute` | 欠損を受け付けない手法は `impute` |
+| `scaling` | `none` / `standard` | 距離や勾配降下を使う手法は `standard` |
+| `dtype` | `float32` / `float64` | 深層学習は `float32`、それ以外は `float64` |
+
+これ以外の形が必要な手法では、先に `convert.py` を拡張する。
+
+## 2. 解析プログラム
+
+- 入力は `convert.py` の出力フォルダ（`X.npy`, `y.npy`, `split.npy`, `meta.json`）。独自に元データを読まない。
+- 評価・予測・レポートは `scripts/evaluation.py` の部品を使う。見本は、正解を使う手法が `references/linear/`、使わない手法が `references/kmeans/`。
+- テストデータは最後の評価だけに使い、単純な基準と比べる。正解を使わない手法では、関連を壊したデータと比べるなど、偶然でないことを確かめる。
+- `scripts/ds_common.py` の `setup_plot()`（日本語フォント）と `fail()`（分かりやすいエラー）を使う。
+- 追加のライブラリは `requirements.txt` と、`scripts/ds_common.py` の `check_packages()` に加える。
+- 画面への出力もClaudeの入力になる。判定、主な指標、注意だけを短く出し、詳細はファイルに保存する。
+- 仕組みの説明は `guide.html` に書き、`REFERENCE.md` には実行と判断に要ることだけを書く。
+
+## 3. 動画と解説
+
+- `scripts/video_kit.py` の `Movie` に場面を並べて作る。`references/lightgbm/scripts/make_videos.py` が見本。
+- 図は模式図より、小さなデータで実際に計算した結果を描く。1場面で伝えることは1つにする。
+- 場面ボタンは、動画を作ると `guide.html` に自動で入る。空の `<ol class="chapters">` を置いておく。
+- `guide.html` は `references/lightgbm/guide.html` を写して書き換える。体裁は `assets/guide.css` を共有する。
+
+## 4. 確認
+
+```bash
+python SKILL_DIR/scripts/build_index.py
+python SKILL_DIR/scripts/check_skill.py
+python SKILL_DIR/examples/make_sample_data.py 作業フォルダ/sample
+```
+
+解説一覧の更新と構成の確認のあと、サンプルデータで変換から評価までを通す。動画は全場面を目で見て、文字の重なりがないことを確かめる。

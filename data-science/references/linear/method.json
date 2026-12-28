@@ -1,0 +1,29 @@
+{
+  "id": "linear",
+  "name": "線形モデル（線形回帰・ロジスティック回帰）",
+  "summary": "各変数に重みを掛けて足し合わせる予測手法。係数で関係を説明でき、少量のデータでも安定しやすい。",
+  "tasks": [
+    "regression",
+    "binary",
+    "multiclass"
+  ],
+  "requires_target": true,
+  "min_rows": 40,
+  "recommended_rows": 200,
+  "good_for": [
+    "数十〜数百件の少量データ",
+    "係数で関係を説明したい場合",
+    "他の手法と比べる基準がほしい場合"
+  ],
+  "not_for": [
+    "曲がった関係や変数の組み合わせが強いデータ",
+    "外れ値が多いデータ"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "standard"
+  }
+}

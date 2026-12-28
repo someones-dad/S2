@@ -1,0 +1,129 @@
+"""データを診断し、使える手法の候補を示す。
+
+例: python profile_data.py data.csv --target 解約
+    python profile_data.py --list
+"""
+from __future__ import annotations
+
+import argparse
+import warnings
+
+import ds_common as ds
+
+
+def show_methods() -> None:
+    for spec in ds.load_methods().values():
+        print(f"- {spec['id']}: {spec['summary']}（{', '.join(spec['tasks'])}）")
+
+
+def judge(spec: dict, task: str | None, rows: int) -> tuple[str, list[str]]:
+    """method.json の要件とデータを照合し、判定と理由を返す。"""
+    if spec["requires_target"] != (task is not None):
+        return "対象外", []
+    if task is not None and task not in spec["tasks"]:
+        return "不適", [f"{task} に対応していません"]
+    if rows < spec["min_rows"]:
+        return "不適", [f"{rows}件では少なすぎます（最低の目安 {spec['min_rows']}件）"]
+    if rows < spec["recommended_rows"]:
+        return "注意", [f"{rows}件は少なめです（推奨 {spec['recommended_rows']}件以上）。過学習と評価のばらつきに注意"]
+    return "適合", []
+
+
+TASKS = {"regression": "数値の予測", "binary": "2分類", "multiclass": "多クラス分類",
+         "clustering": "グループ分け", "dimension_reduction": "変数の要約", "anomaly": "異常の発見"}
+MAX_COLUMNS = 40  # 表示する列の上限。出力が長くなりすぎるのを防ぐ
+
+
+def describe_columns(df, target) -> None:
+    import pandas as pd
+
+    lines = []
+    print("\n列名 | 型 | 欠損率 | 種類数 | 例")
+    for name in df.columns:
+        col = df[name]
+        try:
+            unique = col.nunique()
+        except TypeError:  # セルにリストが入っている列
+            unique = "-"
+        example = col.dropna().iloc[0] if col.notna().any() else "（全て欠損）"
+        notes = []
+        if unique == 1:
+            notes.append("値が1種類")
+        if (isinstance(unique, int) and unique == len(df) > 20
+                and not pd.api.types.is_float_dtype(col) and not str(example).startswith("[")):
+            notes.append("全行で異なる（IDの可能性）")
+        if str(example).startswith("["):
+            notes.append("ベクトル（変換時に長さをそろえて列に展開）")
+        if name != target and target in df and isinstance(unique, int) and 1 < unique <= 50:
+            # 目的変数をほぼ一意に決める列は、結果を先に知っている疑いがある
+            pair = df[[name, target]].dropna()
+            if 1 < pair[target].nunique() <= 20 and len(pair) > 50:
+                purity = pair.groupby(name)[target].agg(lambda s: s.value_counts().iloc[0]).sum() / len(pair)
+                if purity > 0.98 and purity > pair[target].value_counts(normalize=True).iloc[0] + 0.005:
+                    notes.append(f"要確認: この列だけで目的変数が{purity:.0%}決まる（情報漏洩の疑い）")
+        mark = " ★目的変数" if name == target else ""
+        lines.append((bool(notes) or name == target, f"{name}{mark} | {col.dtype} | {col.isna().mean():.1%} | {unique} | {str(example)[:30]}"
+              + (f" | {'、'.join(notes)}" if notes else "")))
+    if len(lines) > MAX_COLUMNS:  # 目的変数と、注意がある列を優先して残す
+        ranked = sorted(range(len(lines)), key=lambda i: (not lines[i][0], i))[:MAX_COLUMNS]
+        lines, hidden = [lines[i] for i in sorted(ranked)], len(lines) - MAX_COLUMNS
+        lines.append((False, f"（ほか{hidden}列は省略。注意がある列を優先して表示）"))
+    print("\n".join(text for _, text in lines))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("data", nargs="?")
+    parser.add_argument("--target", help="目的変数の列名")
+    parser.add_argument("--sheet", help="Excelのシート名")
+    parser.add_argument("--list", action="store_true", help="使える手法の一覧だけを表示")
+    args = parser.parse_args()
+    if args.list or not args.data:
+        show_methods()
+        return
+
+    df, array, y = ds.load_any(args.data, args.sheet)
+    task = None
+    if df is not None:
+        rows = len(df)
+        print(f"表データ: {rows}行 × {df.shape[1]}列 / 重複行 {df.astype(str).duplicated().sum()}件")
+        if args.target and args.target not in df:
+            ds.fail(f"列 '{args.target}' がありません。列: {', '.join(map(str, df.columns))}")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            describe_columns(df, args.target)
+        y = df[args.target] if args.target else None
+    else:
+        rows = len(array)
+        print(f"配列データ: 形 {array.shape} / 型 {array.dtype}")
+        if array.ndim == 1:
+            print("1次元の系列です。変換時に --window で「過去何点から予測するか」を指定します。")
+            y = array
+
+    if y is not None:
+        import pandas as pd
+        task = ds.guess_task(y, windowed=array is not None and array.ndim == 1)
+        s = pd.Series(y)
+        print(f"\n推定した課題: {task}（目的変数の種類数 {s.nunique()}、欠損 {s.isna().sum()}件）")
+        if task != "regression":
+            share = s.value_counts(normalize=True)
+            print("クラスの割合:", ", ".join(f"{k}={v:.1%}" for k, v in share.head(10).items()))
+            if share.min() < 0.05:
+                print("注意: 少数クラスが5%未満です。正解率だけで判断しないでください。")
+
+    judged = [(spec, *judge(spec, task, rows)) for spec in ds.load_methods().values()]
+    print("\n手法の候補:")
+    for spec, verdict, reasons in sorted(judged, key=lambda item: item[1] != "適合"):
+        if verdict in ("適合", "注意"):
+            print(f"- [{verdict}] {spec['id']}: 向く={'、'.join(spec['good_for'])} / 不向き={'、'.join(spec['not_for'])}"
+                  + (f" / {'、'.join(reasons)}" if reasons else ""))
+    rejected = [f"{spec['id']}（{'、'.join(reasons)}）" for spec, verdict, reasons in judged if verdict == "不適"]
+    if rejected:
+        print("- [不適]", "、".join(rejected))
+    others = [f"{spec['id']}（{'・'.join(TASKS[t] for t in spec['tasks'])}）" for spec, verdict, _ in judged if verdict == "対象外"]
+    if others:
+        print("- 目的変数を使わない別目的の手法:" if task else "- 目的変数（予測したい列）を決めれば使える手法:", "、".join(others))
+
+
+if __name__ == "__main__":
+    main()

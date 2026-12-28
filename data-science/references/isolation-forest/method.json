@@ -1,0 +1,26 @@
+{
+  "id": "isolation-forest",
+  "name": "Isolation Forest（異常検知）",
+  "summary": "無作為に区切ったとき、少ない回数で孤立するデータを異常とみなす手法。正解がなくても使える。",
+  "tasks": [
+    "anomaly"
+  ],
+  "requires_target": false,
+  "min_rows": 100,
+  "recommended_rows": 500,
+  "good_for": [
+    "不正・故障・入力ミスの候補探し",
+    "変数が多く、異常の形が分からない場合"
+  ],
+  "not_for": [
+    "異常かどうかの正解が十分にある場合（分類の手法を使う）",
+    "異常が大きな集団をなす場合"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "none"
+  }
+}

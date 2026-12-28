@@ -1,0 +1,76 @@
+<!doctype html>
+<!-- scripts/build_index.py が作るファイル。直接編集しない -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>データサイエンス 解説一覧</title>
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+  <main class="index">
+    <h1>データサイエンス 解説一覧</h1>
+    <p class="lead">手法の仕組みを、動画と文章で説明しています。見たい項目を選んでください。</p>
+    <h2>解析手法</h2>
+    <a class="entry" href="references/isolation-forest/guide.html">
+      <img src="references/isolation-forest/assets/isolate.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>Isolation Forest（異常検知）</h3>
+        <p>無作為に区切ったとき、少ない回数で孤立するデータを異常とみなす手法。正解がなくても使える。</p>
+        <p><b>できること</b>: 異常の候補探し</p>
+        <p><b>向くデータ</b>: 不正・故障・入力ミスの候補探し、変数が多く、異常の形が分からない場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/kmeans/guide.html">
+      <img src="references/kmeans/assets/steps.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>k-means（クラスタリング）</h3>
+        <p>似たデータどうしを、指定した数のグループに分ける手法。顧客の類型化などに使う。</p>
+        <p><b>できること</b>: 似たものどうしのグループ分け</p>
+        <p><b>向くデータ</b>: 顧客や商品の類型化、数値が中心のデータ</p>
+        <p class="count">動画3本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/lightgbm/guide.html">
+      <img src="references/lightgbm/assets/boosting.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>LightGBM（勾配ブースティング決定木）</h3>
+        <p>小さな決定木を順に足し、前の誤差を直していく予測手法。表データの回帰・分類の第一候補。</p>
+        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
+        <p><b>向くデータ</b>: 数値とカテゴリが混ざった表データ、欠損があるデータ、非線形な関係や変数の組み合わせ、効いている変数を知りたい場合</p>
+        <p class="count">動画4本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/linear/guide.html">
+      <img src="references/linear/assets/fit.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>線形モデル（線形回帰・ロジスティック回帰）</h3>
+        <p>各変数に重みを掛けて足し合わせる予測手法。係数で関係を説明でき、少量のデータでも安定しやすい。</p>
+        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
+        <p><b>向くデータ</b>: 数十〜数百件の少量データ、係数で関係を説明したい場合、他の手法と比べる基準がほしい場合</p>
+        <p class="count">動画3本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/pca/guide.html">
+      <img src="references/pca/assets/axis.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>主成分分析（PCA）</h3>
+        <p>多くの変数を、情報をなるべく失わずに少数の軸へまとめる手法。全体像の把握や可視化に使う。</p>
+        <p><b>できること</b>: 多くの変数の要約</p>
+        <p><b>向くデータ</b>: 互いに関連する数値の変数が多いデータ、2次元の図で全体像を見たい場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <h2>全手法に共通</h2>
+    <a class="entry" href="references/data-conversion/guide.html">
+      <img src="references/data-conversion/assets/table.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>データ変換</h3>
+        <p>表・時系列・画像などの入力を、各手法が受け取れる次元・長さ・型にそろえる方法。どの手法でも最初に行う。</p>
+        <p class="count">動画3本つきの解説を開く</p>
+      </div>
+    </a>
+  </main>
+</body>
+</html>

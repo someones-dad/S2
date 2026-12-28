@@ -1,0 +1,27 @@
+{
+  "id": "kmeans",
+  "name": "k-means（クラスタリング）",
+  "summary": "似たデータどうしを、指定した数のグループに分ける手法。顧客の類型化などに使う。",
+  "tasks": [
+    "clustering"
+  ],
+  "requires_target": false,
+  "min_rows": 50,
+  "recommended_rows": 200,
+  "good_for": [
+    "顧客や商品の類型化",
+    "数値が中心のデータ"
+  ],
+  "not_for": [
+    "細長い形や、大きさが極端に違うグループ",
+    "カテゴリが中心のデータ",
+    "外れ値が多いデータ"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "standard"
+  }
+}

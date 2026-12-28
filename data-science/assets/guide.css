@@ -1,0 +1,59 @@
+/* 全リファレンスの解説資料で共有する体裁 */
+:root { color-scheme: light; --ink: #191919; --sub: #5c5c5c; --line: #dedede; --blue: #1b64be; --tint: #eef5fd; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; background: #fff; color: var(--ink); font: 17px/1.9 "Hiragino Sans", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP", Meiryo, sans-serif; }
+.page { display: grid; grid-template-columns: 210px minmax(0, 860px); gap: 64px; max-width: 1180px; margin: 0 auto; padding: 56px 24px 120px; }
+nav { position: sticky; top: 32px; align-self: start; font-size: 14px; line-height: 1.6; }
+nav b { display: block; margin-bottom: 8px; }
+nav a { display: block; padding: 5px 0; color: var(--sub); text-decoration: none; }
+nav a:hover { color: var(--blue); }
+h1 { font-size: 36px; line-height: 1.4; margin: 0 0 16px; text-wrap: balance; }
+h2 { font-size: 26px; line-height: 1.5; margin: 80px 0 12px; text-wrap: balance; }
+h3 { font-size: 19px; margin: 36px 0 6px; }
+p { margin: 0 0 18px; max-width: 42em; }
+.lead { font-size: 19px; }
+a { color: var(--blue); }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid #84b9f3; outline-offset: 2px; }
+ul, ol { padding-left: 1.4em; max-width: 42em; }
+li { margin-bottom: 6px; }
+code { font: 0.88em/1.6 ui-monospace, Menlo, Consolas, monospace; background: #f3f3f3; padding: 2px 5px; border-radius: 3px; }
+pre { background: #f6f6f6; padding: 16px 18px; overflow-x: auto; border-radius: 6px; line-height: 1.6; }
+pre code { background: none; padding: 0; font-size: 14px; }
+.movie { margin: 24px 0 32px; container-type: inline-size; }
+/* 下に72pxの余白を足し、再生ボタンが動画内の説明文に重ならないようにする */
+.movie video { display: block; width: 100%; height: calc(56.25cqw + 72px); object-fit: contain; object-position: top; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.chapters { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 10px 0 0; padding: 0; max-width: none; }
+.chapters li { margin: 0; }
+.chapters button { font: 14px/1.5 inherit; font-family: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 7px 11px; cursor: pointer; text-align: left; }
+.chapters button:hover { border-color: var(--blue); }
+.chapters button[aria-current="true"] { background: var(--tint); border-color: var(--blue); }
+.scroll { overflow-x: auto; margin: 16px 0 28px; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); }
+thead th { border-bottom: 2px solid var(--ink); white-space: nowrap; }
+tr.best td { background: var(--tint); font-weight: 600; }
+.formula { overflow-x: auto; padding: 14px 0; font-size: 20px; }
+.note { background: var(--tint); padding: 16px 20px; border-radius: 6px; max-width: none; }
+.note p:last-child { margin: 0; }
+@media (max-width: 900px) {
+  .page { display: block; padding: 32px 18px 80px; }
+  nav { position: static; margin-bottom: 40px; }
+  h1 { font-size: 28px; } h2 { font-size: 22px; margin-top: 60px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media print { nav, .chapters { display: none; } .page { display: block; } }
+
+/* 解説一覧（index.html） */
+.index { max-width: 980px; margin: 0 auto; padding: 56px 24px 120px; }
+.index h2 { margin-top: 56px; }
+.entry { display: grid; grid-template-columns: 320px 1fr; gap: 28px; align-items: start; padding: 24px 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.entry img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; }
+.entry h3 { margin: 0 0 6px; font-size: 21px; }
+.entry p { margin: 0 0 8px; font-size: 15px; }
+.entry .count { color: var(--blue); }
+.entry:hover h3, .entry:hover .count { text-decoration: underline; }
+@media (max-width: 700px) { .entry { grid-template-columns: 1fr; gap: 14px; } }
+
+/* 日本語の見出しを文節で折り返す（未対応のブラウザでは通常の折り返しになる） */
+h1, h2, h3 { word-break: auto-phrase; }

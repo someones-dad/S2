@@ -1,0 +1,26 @@
+{
+  "id": "pca",
+  "name": "主成分分析（PCA）",
+  "summary": "多くの変数を、情報をなるべく失わずに少数の軸へまとめる手法。全体像の把握や可視化に使う。",
+  "tasks": [
+    "dimension_reduction"
+  ],
+  "requires_target": false,
+  "min_rows": 30,
+  "recommended_rows": 100,
+  "good_for": [
+    "互いに関連する数値の変数が多いデータ",
+    "2次元の図で全体像を見たい場合"
+  ],
+  "not_for": [
+    "カテゴリが中心のデータ",
+    "曲がった関係が主なデータ"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "standard"
+  }
+}

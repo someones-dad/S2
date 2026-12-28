@@ -1,0 +1,58 @@
+"""動作確認用のサンプルを作る。値は全て乱数による架空のデータ。
+
+例: python make_sample_data.py 出力フォルダ
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        raise SystemExit("使い方: python make_sample_data.py 出力フォルダ")
+    out = Path(sys.argv[1])
+    out.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(0)
+
+    # 1. 顧客の解約（2値分類）: 数値・カテゴリ・日付・欠損・ID・可変長ベクトルを含む
+    n = 3000
+    months = rng.integers(1, 73, n)
+    plan = rng.choice(["ライト", "標準", "プレミアム"], n, p=[.45, .4, .15])
+    fee = np.select([plan == "ライト", plan == "標準"], [980, 1980], 3980) + rng.normal(0, 150, n)
+    calls = rng.poisson(1.2, n)
+    region = rng.choice(["北海道", "関東", "関西", "九州"], n)
+    logit = -0.4 - 0.05 * months + 0.75 * calls + 0.9 * (plan == "ライト") * (months < 12) + 0.0002 * fee
+    churn = rng.random(n) < 1 / (1 + np.exp(-logit))
+    usage = [np.round(rng.gamma(2, 3 - 1.5 * c, rng.integers(4, 9)), 1).tolist() for c in churn]
+    pd.DataFrame({
+        "顧客ID": [f"C{i:05d}" for i in range(n)],
+        "登録日": (pd.Timestamp("2025-12-31") - pd.to_timedelta(months * 30, unit="D")).strftime("%Y-%m-%d"),
+        "契約月数": months, "プラン": plan, "月額": np.where(rng.random(n) < .08, np.nan, fee.round()),
+        "問い合わせ回数": calls, "地域": region, "週別利用時間": [json.dumps(u) for u in usage],
+        "解約": np.where(churn, "はい", "いいえ"),
+    }).to_csv(out / "customers.csv", index=False)
+
+    # 2. 店舗別の日次売上（時系列の回帰）
+    days = pd.date_range("2024-01-01", periods=500)
+    frames = []
+    for k, shop in enumerate(["渋谷店", "梅田店", "博多店"]):
+        week = np.array([0, -5, -3, 2, 12, 30, 25])[days.day_of_week]
+        temperature = 16 + 11 * np.sin((days.day_of_year - 110) / 365 * 2 * np.pi) + rng.normal(0, 2, 500)
+        frames.append(pd.DataFrame({"日付": days, "店舗": shop, "気温": temperature.round(1),
+                                    "売上": (100 + 25 * k + week + 1.2 * temperature + rng.normal(0, 6, 500)).round(1)}))
+    pd.concat(frames).to_csv(out / "sales.csv", index=False)
+
+    # 3. 8×8の小さな画像（多クラス分類）: 明るい帯の位置を当てる
+    label = rng.integers(0, 3, 900)
+    image = rng.normal(0, 1, (900, 8, 8)).astype(np.float32)
+    for i, k in enumerate(label):
+        image[i, 1 + 2 * k:3 + 2 * k, :] += 0.6
+    np.savez(out / "images.npz", X=image, y=label)
+    print("作成しました:", ", ".join(sorted(p.name for p in out.glob("*") if p.is_file())), "→", out.resolve())
+
+
+if __name__ == "__main__":
+    main()

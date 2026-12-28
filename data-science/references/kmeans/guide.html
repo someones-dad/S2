@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>k-meansの仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>k-meansの仕組み</b>
+    <a href="#steps">分け方の手順</a>
+    <a href="#choose">グループの数を決める</a>
+    <a href="#limits">前処理と苦手な形</a>
+    <a href="#fit">向くデータ・向かないデータ</a>
+    <a href="#read">結果の読み方</a>
+    <a href="#run">このスキルでの実行</a>
+    <a href="#words">用語</a>
+  </nav>
+  <main>
+    <h1>k-meansは、近いものどうしを同じグループにまとめる</h1>
+    <p class="lead">k-meansは、似たデータどうしを、決めた数のグループに分ける手法です。「うちの顧客にはどんなタイプがいるか」のように、正解がない問いに使います。</p>
+    <p>予測の手法と違い、「解約した・しない」のような正解の列は使いません。このような手法を「教師なし学習」と呼びます。</p>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+
+    <h2 id="steps">割り当てと移動を、交互に繰り返す</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/steps.jpg" src="assets/steps.mp4" aria-label="3つの仮の中心から始め、割り当てと中心の移動を繰り返してグループが決まる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 似た顧客どうしに分けたい</button></li>
+        <li><button type="button" data-t="3.6">2. 仮の中心を3つ置く</button></li>
+        <li><button type="button" data-t="7.6">3. 各点を、いちばん近い中心に割り当てる</button></li>
+        <li><button type="button" data-t="13.1">4. 中心を、割り当てられた点の平均へ動かす</button></li>
+        <li><button type="button" data-t="18.1">5. 割り当てと移動を繰り返す</button></li>
+        <li><button type="button" data-t="29.6">6. 動かなくなったら完成</button></li>
+      </ol>
+    </figure>
+    <p>小さくしたいのは、各点から自分のグループの中心までの距離の2乗の合計です。「割り当て」でも「移動」でもこの値は増えないため、必ずどこかで落ち着きます。ただし、最良の分け方に落ち着くとは限らないので、最初の位置を変えて何度も試します。</p>
+
+    <h2 id="choose">グループの数を決める</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/choose.jpg" src="assets/choose.mp4" aria-label="グループの数を2から8まで変え、シルエット係数で比べる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. いくつに分けるかは、自分で決める</button></li>
+        <li><button type="button" data-t="4.1">2. 1点ごとに「仲間への近さ」を測る</button></li>
+        <li><button type="button" data-t="12.1">3. グループの数を変えて比べる</button></li>
+        <li><button type="button" data-t="22.1">4. 最も高い数を選ぶ</button></li>
+      </ol>
+    </figure>
+    <p>シルエット係数は、1点ごとに次の式で求め、全体で平均します。<i>a</i> は同じグループの点までの平均距離、<i>b</i> は最も近い別のグループの点までの平均距離です。</p>
+    <div class="formula"><math display="block"><mi>s</mi><mo>=</mo><mfrac><mrow><mi>b</mi><mo>−</mo><mi>a</mi></mrow><mrow><mi>max</mi><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></mfrac></math></div>
+    <h3>計算例</h3>
+    <p>同じグループまでの平均が2、隣のグループまでの平均が8なら、(8 − 2) ÷ 8 = 0.75 で、よく分かれています。平均が5と6なら、(6 − 5) ÷ 6 = 0.17 で、境目があいまいです。</p>
+    <p>数字が最良の数と、使いやすい数は違うことがあります。担当者が4人なら4グループのほうが役立つかもしれません。値が大きく変わらないなら、使い道を優先して構いません。</p>
+
+    <h2 id="limits">前処理と、苦手な形</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/limits.jpg" src="assets/limits.mp4" aria-label="大きさをそろえないと誤った分け方になる例と、三日月形を分けられない例の動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 上下2つのまとまりがあるデータ</button></li>
+        <li><button type="button" data-t="3.6">2. そのままでは、数字の大きい列に引きずられる</button></li>
+        <li><button type="button" data-t="8.2">3. 大きさをそろえると、正しく分かれる</button></li>
+        <li><button type="button" data-t="15.2">4. 丸くないまとまりは苦手</button></li>
+      </ol>
+    </figure>
+    <p>k-meansは距離だけで判断するため、<b>どの列を入れるかが結果を決めます</b>。顧客の行動で分けたいなら、行動を表す列だけを入れ、IDや住所のような関係のない列は外します。同じ意味の列が何本もあると、その意味が重く数えられます。</p>
+
+    <h2 id="fit">向くデータ・向かないデータ</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>購入回数・金額・利用時間など、数値が中心</td><td>向く</td><td>距離に意味がある</td></tr>
+        <tr><td>大まかなタイプ分けをして、施策を変えたい</td><td>向く</td><td>グループの平均で特徴を説明できる</td></tr>
+        <tr><td>カテゴリが中心</td><td>不向き</td><td>0/1の列どうしの距離には、あまり意味がない</td></tr>
+        <tr><td>細長い形、大きさが極端に違うグループ</td><td>不向き</td><td>中心からの近さで分けるため、途中で切ってしまう</td></tr>
+        <tr><td>外れ値が多い</td><td>注意</td><td>数件の外れ値だけで1グループになることがある。先に <a href="../isolation-forest/guide.html">異常検知</a>で確認する</td></tr>
+        <tr><td>正解の列がある</td><td>不向き</td><td>当てたいものが決まっているなら、分類の手法を使う</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">結果の読み方</h2>
+    <div class="note"><p>k-meansは、まとまりがないデータでも必ず分けます。「分かれた」ことは、タイプが実在する証拠にはなりません。</p></div>
+    <p>そこで、このスキルは2つの点を確かめて判定を出します。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>確認すること</th><th>方法</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>まとまりは本物か</td><td>列ごとに並べ替えて、変数の関連を壊したデータも同じように分け、シルエット係数を比べる</td><td>差がなければ、便宜的な区分にすぎない</td></tr>
+        <tr><td>分け方は安定しているか</td><td>データを引き直して10回分け直し、同じ分け方になるかを見る</td><td>1に近いほど安定。0.7未満なら固定的に扱わない</td></tr>
+      </tbody>
+    </table></div>
+    <p>次に「各グループの特徴」の図を見ます。全体の平均から離れている変数（色の濃いところ）が、そのグループの個性です。グループの番号は件数の多い順で、優劣ではありません。</p>
+
+    <h2 id="run">このスキルでの実行</h2>
+    <p>Claudeに「顧客をタイプ分けして」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 1. 手法が求める形に変換する
+python references/data-conversion/scripts/convert.py data.csv --method kmeans --out prepared
+
+# 2. 解析し、レポートを作る
+python references/kmeans/scripts/train.py --data prepared --out results
+
+# 3. 新しいデータに当てはめる
+python references/kmeans/scripts/predict.py new.csv --model results --out output.csv</code></pre>
+    <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+    <p>グループの数を指定するときは、2のコマンドに <code>--k 4</code> のように付けます。</p>
+
+    <h2 id="words">用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>クラスタ</td><td>データのまとまり。この資料では「グループ」と呼んでいる</td></tr>
+        <tr><td>中心</td><td>グループに属する点の平均の位置</td></tr>
+        <tr><td>シルエット係数</td><td>グループ内の近さと、グループ間の遠さをまとめた指標。−1〜1で、高いほど良い</td></tr>
+        <tr><td>標準化</td><td>平均0、標準偏差1にそろえること</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

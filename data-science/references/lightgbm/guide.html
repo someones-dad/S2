@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LightGBMの仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>LightGBMの仕組み</b>
+    <a href="#boosting">誤差を直しながら足す</a>
+    <a href="#gain">分け方の決め方</a>
+    <a href="#histogram">速さの理由: ヒストグラム</a>
+    <a href="#leafwise">木の育て方: 葉優先</a>
+    <a href="#overfit">過学習と早期終了</a>
+    <a href="#more">その他の工夫</a>
+    <a href="#choose">向くデータ・向かないデータ</a>
+    <a href="#params">設定の意味</a>
+    <a href="#read">結果の読み方</a>
+    <a href="#run">このスキルでの実行</a>
+    <a href="#words">用語</a>
+  </nav>
+  <main>
+    <h1>LightGBMは、小さな木を足して誤差を直していく</h1>
+    <p class="lead">LightGBMは、表形式のデータから数値や分類を予測する手法です。「契約月数が12か月未満か」のような質問を並べた小さな決定木を何本も作り、前の木が外した分を次の木が直します。</p>
+    <p>この資料では、動画4本で仕組みを順に見ていきます。動画に音声はありません。下のボタンで場面を選べます。描かれている予測や誤差は、全て小さな人工データで実際に計算した値です。</p>
+
+    <h2 id="boosting">誤差を直しながら足す（勾配ブースティング）</h2>
+    <p>1本の大きな木で一度に当てようとせず、「いまの予測がどれだけ外れているか」を次の木に学ばせます。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/boosting.jpg" src="assets/boosting.mp4" aria-label="平均値から始めて、残差に当てはめた木を30本足していく動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 点を予測する曲線を作りたい</button></li>
+        <li><button type="button" data-t="4.5">2. まず平均値で予測する</button></li>
+        <li><button type="button" data-t="9.0">3. 外れた量（残差）を測る</button></li>
+        <li><button type="button" data-t="15.0">4. 小さな木で残差を当てる</button></li>
+        <li><button type="button" data-t="22.0">5. 少しだけ足す</button></li>
+        <li><button type="button" data-t="28.0">6. 残った誤差に、同じことを繰り返す</button></li>
+        <li><button type="button" data-t="42.0">7. 完成: 多数の小さな木の足し算</button></li>
+      </ol>
+    </figure>
+    <p>式で書くと次のとおりです。<i>F</i> は予測、<i>h</i> は1本の木、<i>η</i>（イータ）は学習率です。</p>
+    <div class="formula"><math display="block"><msub><mi>F</mi><mi>m</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>F</mi><mrow><mi>m</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>+</mo><mi>η</mi><mo>⋅</mo><msub><mi>h</mi><mi>m</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></math></div>
+    <h3>「勾配」とは何か</h3>
+    <p>数値の予測で二乗誤差を使う場合、勾配は残差（実際 − 予測）の符号を変えたものです。動画のとおり、残差に木を当てはめれば済みます。</p>
+    <p>「解約する・しない」のような分類では、単純な引き算の代わりに「予測確率をどちらへ動かせば誤差が減るか」を使います。これが勾配です。誤差の種類が変わっても、同じ手順で学習できます。</p>
+
+    <h2 id="gain">分け方は、改善量が最大のものを選ぶ</h2>
+    <p>木は「どの変数を、どの値で区切るか」を全ての候補から選びます。区切った後に、左右それぞれの残差がどれだけまとまるかを改善量（gain）として計算します。</p>
+    <div class="formula"><math display="block"><mtext>改善量</mtext><mo>=</mo><mfrac><msubsup><mi>G</mi><mi>L</mi><mn>2</mn></msubsup><mrow><msub><mi>H</mi><mi>L</mi></msub><mo>+</mo><mi>λ</mi></mrow></mfrac><mo>+</mo><mfrac><msubsup><mi>G</mi><mi>R</mi><mn>2</mn></msubsup><mrow><msub><mi>H</mi><mi>R</mi></msub><mo>+</mo><mi>λ</mi></mrow></mfrac><mo>−</mo><mfrac><msup><mi>G</mi><mn>2</mn></msup><mrow><mi>H</mi><mo>+</mo><mi>λ</mi></mrow></mfrac></math></div>
+    <p><i>G</i> は勾配の合計、<i>L</i> と <i>R</i> は左右を表します。<i>H</i> は、二乗誤差なら件数です。<i>λ</i> は、少ない件数で極端な答えを出さないための重しです。</p>
+    <h3>6件のデータで計算してみる</h3>
+    <p>契約月数が 2, 3, 5, 20, 30, 40 の6件で、残差が順に +0.6, +0.5, +0.4, −0.4, −0.5, −0.6 だったとします。<i>λ</i> は1とします。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>区切る場所</th><th>左の残差の合計（件数）</th><th>右の残差の合計（件数）</th><th>改善量</th></tr></thead>
+      <tbody>
+        <tr><td>2 と 3 の間</td><td>+0.6（1件）</td><td>−0.6（5件）</td><td>0.18 + 0.06 = 0.24</td></tr>
+        <tr><td>3 と 5 の間</td><td>+1.1（2件）</td><td>−1.1（4件）</td><td>0.40 + 0.24 = 0.65</td></tr>
+        <tr class="best"><td>5 と 20 の間</td><td>+1.5（3件）</td><td>−1.5（3件）</td><td>0.56 + 0.56 = 1.13</td></tr>
+        <tr><td>20 と 30 の間</td><td>+1.1（4件）</td><td>−1.1（2件）</td><td>0.24 + 0.40 = 0.65</td></tr>
+        <tr><td>30 と 40 の間</td><td>+0.6（5件）</td><td>−0.6（1件）</td><td>0.06 + 0.18 = 0.24</td></tr>
+      </tbody>
+    </table></div>
+    <p>「5と20の間」が最良です。左の葉の答えは 1.5 ÷ (3 + 1) = +0.375、右の葉は −0.375 になります。学習率0.05なら、実際に足すのは ±0.019 だけです。</p>
+
+    <h2 id="histogram">速さの理由: 値を箱に入れてから探す</h2>
+    <p>100万件のデータなら、1つの変数だけで約100万か所の区切りがありえます。LightGBMは値を最大255個の箱（ビン）に分け、箱の境目だけを調べます。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/histogram.jpg" src="assets/histogram.mp4" aria-label="400件の値を16個の箱に分け、最良の区切りを探す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 普通に探すと、候補が多すぎる</button></li>
+        <li><button type="button" data-t="6.5">2. 値を少数の箱（ビン）に分ける</button></li>
+        <li><button type="button" data-t="13.0">3. 箱ごとに残差を合計する</button></li>
+        <li><button type="button" data-t="18.0">4. 箱の境目だけを順に試す</button></li>
+        <li><button type="button" data-t="27.5">5. 改善量が最大の場所で分ける</button></li>
+        <li><button type="button" data-t="32.1">6. 片方を数えれば、もう片方は引き算</button></li>
+      </ol>
+    </figure>
+    <p>区切りの位置は少し粗くなりますが、多数の木を足すため、精度への影響は通常わずかです。箱の番号だけを覚えればよいので、使うメモリーも減ります。</p>
+
+    <h2 id="leafwise">木の育て方: 最も改善する葉から分ける</h2>
+    <p>木を上の階層から順に育てる方法では、もう分ける必要がない場所にも分岐を使います。LightGBMは、いま最も改善できる葉だけを選んで分けます。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/leafwise.jpg" src="assets/leafwise.mp4" aria-label="同じデータを階層順と葉優先で7回ずつ分け、誤差を比べる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 右上だけが複雑なデータ</button></li>
+        <li><button type="button" data-t="5.5">2. 同じ回数だけ分けて比べる</button></li>
+        <li><button type="button" data-t="21.5">3. 同じ葉の数なら、葉優先のほうが誤差が小さい</button></li>
+      </ol>
+    </figure>
+    <div class="note"><p>葉優先の木は、一部だけが深く伸びます。件数が少ないデータでは、数件だけに合わせた分岐を作りやすくなります。<code>num_leaves</code>（葉の数）と <code>min_data_in_leaf</code>（葉に必要な件数）で抑えます。</p></div>
+
+    <h2 id="overfit">過学習と早期終了: 足しすぎる前に止める</h2>
+    <p>木を足せば、学習データの誤差は下がり続けます。しかし途中からは、偶然のばらつきまで覚えてしまいます。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/early_stopping.jpg" src="assets/early_stopping.mp4" aria-label="木の本数を増やすと検証データの誤差が下がった後に上がる様子の動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 木が少ないうちは、大まかすぎる</button></li>
+        <li><button type="button" data-t="5.0">2. ちょうど良いところまで学ぶ</button></li>
+        <li><button type="button" data-t="11.5">3. 足しすぎると、ノイズまで覚える</button></li>
+        <li><button type="button" data-t="22.0">4. 検証の誤差が最小の本数を使う</button></li>
+      </ol>
+    </figure>
+    <p>そのため、データを3つに分けて使います。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>このスキルの割合</th><th>役割</th></tr></thead>
+      <tbody>
+        <tr><td>学習</td><td>60%</td><td>木を作る</td></tr>
+        <tr><td>検証</td><td>20%</td><td>木を何本で止めるか、どの設定が良いかを決める</td></tr>
+        <tr><td>テスト</td><td>20%</td><td>最後に一度だけ使い、未知のデータでの精度を見積もる</td></tr>
+      </tbody>
+    </table></div>
+    <p>時系列なら、必ず古い順に学習・検証・テストへ分けます。無作為に混ぜると、未来を見て過去を当てることになり、精度が実際より高く見えます。</p>
+
+    <h2 id="more">その他の工夫</h2>
+    <h3>欠損をそのまま扱う</h3>
+    <p>分岐のたびに「欠損は左と右のどちらに送ると良いか」を学びます。平均などで埋める必要はなく、「未回答であること」に意味がある場合も活かせます。</p>
+    <h3>カテゴリをまとめて分ける</h3>
+    <p>「関東と関西は左、その他は右」のように、カテゴリを2つの組に分けられます。0/1の列に展開するより、少ない分岐で表せます。種類がとても多い列や、1種類あたりの件数が少ない列では過学習に注意します。</p>
+    <h3>同時に値が入らない列を束ねる（EFB）</h3>
+    <p>ほとんどが0の列どうしで、同時に0以外にならないものを1列にまとめ、計算を減らします。初期設定で有効です。</p>
+    <h3>外れの大きいデータを優先する（GOSS）</h3>
+    <p>勾配の大きいデータは全て残し、小さいデータは一部だけを抜き出して重みを補正します。大規模データ向けの選択肢で、初期設定では使われません。使うには <code>data_sample_strategy</code> を <code>"goss"</code> にします。</p>
+
+    <h2 id="choose">向くデータ・向かないデータ</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数値とカテゴリが混ざった表</td><td>向く</td><td>大きさをそろえる前処理が要らず、変数の組み合わせも自動で学ぶ</td></tr>
+        <tr><td>数千〜数百万件</td><td>向く</td><td>ヒストグラムにより短時間で学習できる</td></tr>
+        <tr><td>数十〜数百件</td><td>注意</td><td>過学習しやすく、評価もばらつく。線形モデルとの比較を勧める</td></tr>
+        <tr><td>過去最高を更新し続ける売上</td><td>不向き</td><td>葉の答えは学習データの範囲で決まるため、範囲を超えて伸ばせない。前日との差や比率を予測対象にする</td></tr>
+        <tr><td>画像・音声・文章</td><td>不向き</td><td>画素などの並び方の意味を使えない。深層学習で特徴量にしてから渡す方法がある</td></tr>
+        <tr><td>「施策をしたら増えるか」の判断</td><td>不向き</td><td>予測に役立つ関係と、原因と結果の関係は別のもの</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="params">設定の意味</h2>
+    <p>まず初期設定で動かし、学習と検証の差を見てから調整します。上にある項目ほど影響が大きくなります。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>設定</th><th>このスキルの初期値</th><th>意味</th><th>過学習のとき</th></tr></thead>
+      <tbody>
+        <tr><td><code>num_leaves</code></td><td>31（学習1000件未満は15）</td><td>1本の木の葉の数。木の複雑さ</td><td>減らす</td></tr>
+        <tr><td><code>min_data_in_leaf</code></td><td>20（同10）</td><td>1枚の葉に必要な件数</td><td>増やす</td></tr>
+        <tr><td><code>learning_rate</code></td><td>0.05</td><td>木を1本足すときの割合</td><td>下げる（本数は増える）</td></tr>
+        <tr><td>木の本数</td><td>早期終了で自動決定（上限5000）</td><td>足す木の数</td><td>自動で調整される</td></tr>
+        <tr><td><code>feature_fraction</code></td><td>0.9</td><td>木ごとに使う変数の割合</td><td>下げる</td></tr>
+        <tr><td><code>bagging_fraction</code></td><td>0.9</td><td>木を作るときに使うデータの割合</td><td>下げる</td></tr>
+        <tr><td><code>lambda_l2</code></td><td>1.0</td><td>葉の答えを控えめにする重し（式の <i>λ</i>）</td><td>増やす</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">結果の読み方</h2>
+    <h3>精度は、必ず単純な基準と比べる</h3>
+    <p>解約する人が5%なら、全員「解約しない」と答えるだけで正解率は95%です。レポートには、平均やクラスの割合、時系列なら直前の値を使った場合の精度も並べています。差がなければ、モデルを使う意味はありません。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>指標</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>RMSE・MAE</td><td>予測のずれ。目的変数と同じ単位で、小さいほど良い。RMSEは大きな外れを重く見る</td></tr>
+        <tr><td>R²</td><td>1に近いほど良い。0は平均を答えるのと同じ</td></tr>
+        <tr><td>AUC</td><td>該当する人を、しない人より上に並べられる確率。0.5は当てずっぽう、1は完全</td></tr>
+        <tr><td>PR-AUC</td><td>少数クラスをどれだけ正確に見つけられるか。基準は少数クラスの割合</td></tr>
+        <tr><td>Logloss</td><td>予測確率のずれ。自信を持って外すほど大きくなる</td></tr>
+      </tbody>
+    </table></div>
+    <h3>「効いた変数」は原因ではない</h3>
+    <p>レポートの棒グラフは、SHAP値の大きさの平均です。SHAP値は、1件の予測を「平均的な予測から、どの変数がどれだけ動かしたか」に分けた値です。</p>
+    <p>問い合わせ回数が効いていても、問い合わせを減らせば解約が減るとは限りません。不満が両方の原因かもしれないからです。また、似た変数が複数あると、効き目が分散して小さく見えます。</p>
+
+    <h2 id="run">このスキルでの実行</h2>
+    <p>Claudeに「このデータで解約を予測して」のように頼めば、次の処理が順に行われます。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 1. LightGBMが求める形に変換する
+python references/data-conversion/scripts/convert.py customers.csv --method lightgbm --target 解約 --out prepared
+
+# 2. 学習し、評価レポートを作る
+python references/lightgbm/scripts/train.py --data prepared --out results
+
+# 3. 新しいデータを予測する
+python references/lightgbm/scripts/predict.py new.csv --model results --out predictions.csv</code></pre>
+    <p>データがどのように変換されるかは、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+
+    <h2 id="words">用語</h2>
+    <div class="scroll"><table>
+      <tbody>
+        <tr><th>決定木</th><td>「はい・いいえ」で答える質問を順に並べ、行き着いた先の値を答えとするモデル</td></tr>
+        <tr><th>葉</th><td>木の末端。ここに答えの値が入る</td></tr>
+        <tr><th>残差</th><td>実際の値から予測を引いた、外れた量</td></tr>
+        <tr><th>特徴量</th><td>予測に使う列。説明変数ともいう</td></tr>
+        <tr><th>目的変数</th><td>予測したい列</td></tr>
+        <tr><th>過学習</th><td>学習データの偶然のばらつきまで覚え、新しいデータで外れる状態</td></tr>
+      </tbody>
+    </table></div>
+    <p>さらに詳しく知りたい場合は、<a href="https://lightgbm.readthedocs.io/">LightGBM公式ドキュメント</a>と、元の論文（Keほか「LightGBM: A Highly Efficient Gradient Boosting Decision Tree」、2017年）を参照してください。</p>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

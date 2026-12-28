@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>データ変換の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>データ変換の仕組み</b>
+    <a href="#shape">形・次元とは</a>
+    <a href="#table">表を数値の行列にする</a>
+    <a href="#window">時系列を切り出す</a>
+    <a href="#vector">長さと次元をそろえる</a>
+    <a href="#leak">答えを漏らさない</a>
+    <a href="#spec">手法ごとの仕様</a>
+    <a href="#output">変換後のファイル</a>
+    <a href="#trouble">よくあるつまずき</a>
+  </nav>
+  <main>
+    <h1>どんなデータも、手法が読める形にそろえる</h1>
+    <p class="lead">解析手法は、決まった形の数値しか受け取れません。データ変換では、表・時系列・画像などの入力を、選んだ手法が求める次元、ベクトルの長さ、型に合わせます。</p>
+    <p>動画に音声はありません。下のボタンで場面を選べます。</p>
+
+    <h2 id="shape">「形」と「次元」とは</h2>
+    <p>データの形は、並んでいる方向の数（次元）と、それぞれの長さで表します。先頭は、いつも件数です。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>入力の例</th><th>形</th><th>LightGBMに渡す形</th></tr></thead>
+      <tbody>
+        <tr><td>顧客3000人 × 特徴量16個の表</td><td>(3000, 16)</td><td>(3000, 16)</td></tr>
+        <tr><td>500日分の売上。過去14日から翌日を予測</td><td>(500,)</td><td>(486, 14)</td></tr>
+        <tr><td>500日分の売上と気温。同じく過去14日</td><td>(500, 2)</td><td>(486, 28)</td></tr>
+        <tr><td>縦8×横8の画像900枚</td><td>(900, 8, 8)</td><td>(900, 64)</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="table">表を数値の行列にする</h2>
+    <p>列の種類を見分けて、種類ごとに変換します。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/table.jpg" src="assets/table.mp4" aria-label="数値・カテゴリ・日付・空欄を含む表を1列ずつ数値に変換する動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 元の表は、そのままでは計算できない</button></li>
+        <li><button type="button" data-t="4.5">2. 数値の列は、そのまま移す</button></li>
+        <li><button type="button" data-t="8.0">3. カテゴリは番号に置き換える</button></li>
+        <li><button type="button" data-t="15.0">4. 日付は、年・月・日などに分ける</button></li>
+        <li><button type="button" data-t="20.5">5. 空欄は「欠損」のまま渡す</button></li>
+        <li><button type="button" data-t="26.5">6. 別の手法なら、違う形に変える</button></li>
+      </ol>
+    </figure>
+    <div class="scroll"><table>
+      <thead><tr><th>列の種類</th><th>変換</th><th>注意</th></tr></thead>
+      <tbody>
+        <tr><td>数値</td><td>そのまま使う。<code>1,234</code> の桁区切りは外す</td><td><code>0012</code> のように先頭が0の文字は、番号とみなしてカテゴリにする</td></tr>
+        <tr><td>カテゴリ</td><td>番号、または0/1の列</td><td>地域コードなど数字のカテゴリは <code>--categorical</code> で指定する</td></tr>
+        <tr><td>日時</td><td>年・月・日・曜日・時・分に分ける</td><td>値が変わらない部分は除く。曜日は月曜が0</td></tr>
+        <tr><td>セルの中のベクトル</td><td>長さをそろえ、要素ごとの列にする</td><td><code>[1, 2, 3]</code> の形で書かれたもの</td></tr>
+        <tr><td>IDや文章</td><td>除外し、警告を出す</td><td>丸暗記の原因になる。必要なら <code>--categorical</code> で残す</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="window">時系列を切り出す</h2>
+    <p>「過去の何日分を見て、何日先を当てるか」を決め、窓をずらしながら1件ずつ切り出します。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/window.jpg" src="assets/window.mp4" aria-label="14日分の系列から5日分の窓をずらして9件の学習データを作る動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 時系列は、1本の長い列</button></li>
+        <li><button type="button" data-t="3.6">2. 窓をずらしながら切り出す</button></li>
+        <li><button type="button" data-t="17.1">3. 1次元の系列が、2次元の表になった</button></li>
+        <li><button type="button" data-t="22.2">4. 特徴量が複数あれば3次元になる</button></li>
+      </ol>
+    </figure>
+    <p>窓の長さは <code>--window</code>、何時点先かは <code>--horizon</code> で指定します。1週間の周期がある日次データなら、窓は7の倍数（14や28）が目安です。</p>
+    <p>複数の店舗や装置がある場合は <code>--group-col</code> を指定します。別の店舗の値が1つの窓に混ざることを防ぎます。</p>
+    <div class="note"><p>窓は「行の数」で数えます。日付が抜けていると、間隔の違うデータが混ざります。抜けている日を先に補ってください。</p></div>
+
+    <h2 id="vector">長さと次元をそろえる</h2>
+    <p>1件ごとに長さが違うデータや、画像のように縦横があるデータも、同じ長さのベクトルにします。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/shape.jpg" src="assets/shape.mp4" aria-label="長さの違うベクトルをそろえ、画像を平らにして積み重ねる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 長さの違うベクトルをそろえる</button></li>
+        <li><button type="button" data-t="10.0">2. 画像は、1行ずつ並べて平らにする</button></li>
+        <li><button type="button" data-t="19.0">3. 1件を1行として積み重ねる</button></li>
+      </ol>
+    </figure>
+    <p>そろえる長さは、指定がなければ学習データの中で最も長いものに合わせます。<code>--vector-size</code> で変えられます。</p>
+
+    <h2 id="leak">答えを漏らさない</h2>
+    <p>変換の段階で評価用データの情報が混ざると、精度が実際より高く見えます。次の順序を守ることで防いでいます。</p>
+    <ol>
+      <li>先に、データを学習・検証・テストに分ける。</li>
+      <li>補う値、平均、カテゴリの一覧、ベクトルの長さを、<b>学習データだけ</b>から決める。</li>
+      <li>決めた変換を、検証・テスト・新しいデータに同じように当てはめる。</li>
+    </ol>
+    <p>分け方はデータの性質で変えます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>分け方</th><th>指定</th></tr></thead>
+      <tbody>
+        <tr><td>行どうしが独立</td><td>無作為。分類ではクラスの割合をそろえる</td><td>なし（初期設定）</td></tr>
+        <tr><td>時間の順序がある</td><td>古い順に学習・検証・テスト</td><td><code>--time-col</code></td></tr>
+        <tr><td>同じ人・装置が何度も出てくる</td><td>同じ対象は、必ず同じ側に入れる</td><td><code>--group-col</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="spec">手法ごとの仕様を読み、変換を切り替える</h2>
+    <p>各手法のフォルダにある <code>method.json</code> に、受け取れる形が書かれています。変換プログラムはこれを読むため、手法が増えても同じコマンドで使えます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>項目</th><th>選べる値</th><th>LightGBM</th><th>線形モデル</th><th>k-means</th><th>主成分分析</th><th>Isolation Forest</th></tr></thead>
+      <tbody>
+        <tr><td><code>layout</code>（次元）</td><td><code>tabular_2d</code>: (件数, 特徴量数)<br><code>sequence_3d</code>: (件数, 時点数, 特徴量数)</td><td><code>tabular_2d</code></td><td><code>tabular_2d</code></td><td><code>tabular_2d</code></td><td><code>tabular_2d</code></td><td><code>tabular_2d</code></td></tr>
+        <tr><td><code>categorical</code>（カテゴリ）</td><td><code>codes</code>: 番号<br><code>onehot</code>: 0/1の列</td><td><code>codes</code></td><td><code>onehot</code></td><td><code>onehot</code></td><td><code>onehot</code></td><td><code>onehot</code></td></tr>
+        <tr><td><code>missing</code>（欠損）</td><td><code>allow</code>: そのまま<br><code>impute</code>: 学習データの中央値で補う</td><td><code>allow</code></td><td><code>impute</code></td><td><code>impute</code></td><td><code>impute</code></td><td><code>impute</code></td></tr>
+        <tr><td><code>scaling</code>（大きさ）</td><td><code>none</code>: 変えない<br><code>standard</code>: 平均0、標準偏差1にそろえる</td><td><code>none</code></td><td><code>standard</code></td><td><code>standard</code></td><td><code>standard</code></td><td><code>none</code></td></tr>
+        <tr><td><code>dtype</code>（型）</td><td><code>float32</code>、<code>float64</code></td><td><code>float64</code></td><td><code>float64</code></td><td><code>float64</code></td><td><code>float64</code></td><td><code>float64</code></td></tr>
+      </tbody>
+    </table></div>
+
+    <h3>正解を使わない手法では</h3>
+    <p>k-means・主成分分析・Isolation Forestは当てたい答えを持たないため、変換の動きが次のように変わります。</p>
+    <ul>
+      <li><code>--target</code> は不要です。付けた場合、その列は計算から外します。</li>
+      <li>学習・検証・テストに分けず、全件を使います。</li>
+      <li>日時の列は自動で外し、警告を出します。「何月か」「何曜日か」だけでグループや軸が決まるのを防ぐためです。</li>
+      <li>時系列の窓（<code>--window</code>）と1次元の配列は使えません。</li>
+    </ul>
+
+    <h2 id="output">変換後のファイル</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>ファイル</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td><code>X.npy</code></td><td>特徴量。手法の仕様どおりの形</td></tr>
+        <tr><td><code>y.npy</code></td><td>目的変数。分類では 0, 1, 2… の番号</td></tr>
+        <tr><td><code>split.npy</code></td><td>0 = 学習、1 = 検証、2 = テスト</td></tr>
+        <tr><td><code>row_index.npy</code></td><td>元データの行番号（0始まり）。時系列では窓の最後の行</td></tr>
+        <tr><td><code>baseline_last.npy</code></td><td>時系列の回帰だけ。「直前の値」で予測した場合の比較用</td></tr>
+        <tr><td><code>meta.json</code></td><td>変換前後の形、特徴量の名前、クラス名、警告</td></tr>
+        <tr><td><code>transform.json</code></td><td>変換の手順。新しいデータに同じ変換をかけるときに使う</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="trouble">よくあるつまずき</h2>
+    <h3>必要な列が除外された</h3>
+    <p>値の種類が多い文字の列は、IDか文章とみなします。商品コードなど意味のある分類なら <code>--categorical 商品コード</code> を付けます。</p>
+    <h3>分類なのに回帰と判定された（またはその逆）</h3>
+    <p>課題の種類は目的変数の値から推定しています。<code>--task binary</code> などで指定できます。</p>
+    <h3>同じ時刻の行が複数あるというエラー</h3>
+    <p>店舗や装置ごとの行が混ざっています。<code>--group-col</code> で単位を指定するか、先に集計します。</p>
+    <p>変換後のデータの使われ方は、<a href="../../index.html">各手法の解説</a>を参照してください。</p>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

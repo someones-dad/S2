@@ -1,0 +1,18 @@
+{
+  "id": "lightgbm",
+  "name": "LightGBM（勾配ブースティング決定木）",
+  "summary": "小さな決定木を順に足し、前の誤差を直していく予測手法。表データの回帰・分類の第一候補。",
+  "tasks": ["regression", "binary", "multiclass"],
+  "requires_target": true,
+  "min_rows": 100,
+  "recommended_rows": 1000,
+  "good_for": ["数値とカテゴリが混ざった表データ", "欠損があるデータ", "非線形な関係や変数の組み合わせ", "効いている変数を知りたい場合"],
+  "not_for": ["学習範囲を超える外挿（伸び続ける売上など）", "画像・音声・文章を生のまま扱う場合", "数十件程度の少量データ", "係数の形で関係を説明したい場合"],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "codes",
+    "missing": "allow",
+    "scaling": "none"
+  }
+}
