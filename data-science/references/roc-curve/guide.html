@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROC曲線の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>ROC曲線</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>ROC曲線は、どこで線を引くかの選択肢を1枚にする</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">ROC曲線は、「確率が何%以上なら該当とするか」という線（しきい値）を端から端まで動かし、そのときの成績を1本の曲線にしたものです。縦は見つけた割合、横は空振りの割合です。</p>
+    <p>多くのモデルは「はい・いいえ」ではなく確率を出します。0.5で区切る決まりはありません。見逃しが痛い仕事なら低く、空振りが痛い仕事なら高く、曲線を見ながら決められます。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#evaluate">結果を評価する</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li aria-current="step"><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>確率が何%以上の人に連絡するか、線を引く位置を決めたいとき</li>
+        <li>見逃しと空振りの損失が違い、つり合う所を探したいとき</li>
+        <li>検査値などの1つの数値に、合否の基準を決めたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>モデルどうしの良さを、1つの数で比べたい場合（<a href="../auc/guide.html">AUC</a>）</li>
+        <li>数値の予測を評価したい場合（各手法のレポートのRMSEなど）</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#decide">決め方に生かす</a>」の段階（見逃しと空振りの損失から、対応する相手の範囲を決める）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>しきい値ごとの成績の一覧、目的に合うしきい値の選択、見分ける力の確認</td></tr>
+        <tr><td>入れるもの</td><td>実際の結果（2種類）と、予測した確率や点数の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>少ない側が最低5件、推奨30件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。「8割を見つけるには、何件に連絡が要るか」で伝えられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/threshold.jpg" src="assets/threshold.mp4" aria-label="20人の確率にしきい値を当て、動かした跡がROC曲線になることと、損失から切る位置を選ぶ様子を見せる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 確率の、どこから上を「解約しそう」とするか</button></li>
+        <li><button type="button" data-t="9.0">2. 線を端から端まで動かした跡が、ROC曲線</button></li>
+        <li><button type="button" data-t="21.0">3. 2つの山が離れるほど、左上へふくらむ</button></li>
+        <li><button type="button" data-t="30.0">4. どこで切るかは、間違いの重さで決める</button></li>
+      </ol>
+    </figure>
+    <h4>曲線の描き方</h4>
+    <p>予測した確率の高い順に並べ、上から1人ずつ「該当」に加えます。その人が本当に該当していれば曲線は上へ、違えば右へ進みます。全員を加えると、右上の角に着きます。</p>
+    <h4>形の読み方</h4>
+    <p>左上の角に近いほど、空振りを出さずに多く見つけられます。破線の対角線は、くじ引きで選んだ場合です。曲線が破線に重なるモデルは、見分ける力がありません。</p>
+    <p>曲線全体の良さを1つの数にしたものが、<a href="../auc/guide.html">AUC</a>です。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>見つけた割合と、空振りの割合の式</h4>
+    <div class="formula"><math display="block"><mtext>見つけた割合</mtext><mo>=</mo><mfrac><mrow><mtext>該当のうち、選んだ数</mtext></mrow><mrow><mtext>該当の全数</mtext></mrow></mfrac><mo>,</mo><mtext>　</mtext><mtext>空振りの割合</mtext><mo>=</mo><mfrac><mrow><mtext>該当しないのに、選んだ数</mtext></mrow><mrow><mtext>該当しない全数</mtext></mrow></mfrac></math></div>
+    <p>英語の資料では、前者を TPR（真陽性率、再現率、感度）、後者を FPR（偽陽性率）と呼びます。分母が別々なので、該当する人の割合が変わっても、曲線の形は変わりません。</p>
+    <h4>計算例</h4>
+    <p>解約した8人と、続けた12人がいます。確率0.5以上の人を選ぶと、解約した7人と、続けた3人が入りました。</p>
+    <p>見つけた割合は 7 ÷ 8 = 88%、空振りの割合は 3 ÷ 12 = 25% です。曲線の上では（0.25, 0.88）の点になります。</p>
+    <p>選んだ10人のうち本当に解約したのは7人で、当たりの割合は70%です。この数は曲線には出ないため、別に確かめます。</p>
+    <h4>損失からしきい値を決める</h4>
+    <p>見逃し1人の損失が5,000円、空振り1人の費用が500円なら、上の例の損失は 1 × 5,000 + 3 × 500 = 6,500円です。全てのしきい値でこの合計を計算し、最も小さい所を選びます。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>しきい値を選ぶデータ</h4>
+    <p>同じデータで選んで同じデータで測ると、成績は実際より良く見えます。このスキルは、半分で選び、残り半分で測ることを300回繰り返し、「別のデータで使ったときの見込み」を出します。現場の目標には、こちらの数字を使います。</p>
+    <h4>該当する人の少なさ</h4>
+    <p>不正が1,000件に1件なら、空振りの割合がわずか1%でも、10件ほどの空振りが出ます。曲線は良く見えても、選んだ人の大半が外れということがあります。当たりの割合を必ず一緒に見ます。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>選択肢を一度に見渡せる。</b> しきい値を変えると何が増え、何が減るかが1枚で分かる。</li>
+      <li><b>仕事の都合を持ち込める。</b> 損失や目標から、切る位置を決められる。</li>
+      <li><b>モデルを選ばない。</b> 確率でも、検査値のような1つの数値でも描ける。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>確率や点数と、実際の結果がそろった表</td><td>このスキルの分類の手法が出す <code>test_predictions.csv</code> をそのまま使える</td></tr>
+        <tr><td>検査値と、異常の有無の表</td><td>モデルを作らなくても、検査値だけの見分ける力と基準値を調べられる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>しきい値を0.5から変えたい</td><td>少数の側を見逃しているときに、下げる幅を決められる</td></tr>
+        <tr><td>見逃しと空振りの重さが違う</td><td>それぞれの損失を金額で入れると、合計が最小の位置が出る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>当たりの割合が出ない。</b> 選んだ人のうち何割が本物かは、曲線からは分からない。</li>
+      <li><b>確率の正しさは分からない。</b> 並び順だけを使うので、確率が全体に高すぎても曲線は変わらない。</li>
+      <li><b>2択だけが対象。</b> 3種類以上なら「それか、それ以外か」に直して1種類ずつ描く。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>該当が数件しかないデータ</td><td>曲線が粗い階段になり、1件で成績が大きく動く</td></tr>
+        <tr><td>学習に使ったデータの予測</td><td>答えを覚えているため、曲線が良く見えすぎる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数値の予測の良し悪しを見たい</td><td>2択ではないので描けない。RMSEや決定係数を使う</td></tr>
+        <tr><td>連絡できる人数が決まっている</td><td>確率の高い順に、その人数まで選べばよい。しきい値は要らない</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>解約防止</td><td>割引を案内する範囲を、案内の費用と解約の損失から決める</td></tr>
+        <tr><td>製造</td><td>不良の95%を見つけるための、検査値の基準を決める</td></tr>
+        <tr><td>不正検知</td><td>担当者が確認できる件数に収まる、警告の基準を決める</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>600人の、予測した解約の確率と、実際に解約したかどうか</td></tr>
+        <tr><td>分かること</td><td>解約の9割を見つけるには確率何%以上を対象にすべきか、そのとき何人に連絡するか</td></tr>
+        <tr><td>使い方</td><td>連絡の費用と見比べて対象を決め、翌月の実績で見込みと合っているかを確かめる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>どこで線を引くかを決めたい</td><td><b>ROC曲線</b></td></tr>
+        <tr><td>モデルどうしの良さを、1つの数で比べたい</td><td><a href="../auc/guide.html">AUC</a></td></tr>
+        <tr><td>なぜその予測になったかを知りたい</td><td><a href="../shap/guide.html">SHAP</a></td></tr>
+        <tr><td>まだモデルがない</td><td><a href="../lightgbm/guide.html">LightGBM</a>や<a href="../linear/guide.html">線形モデル</a>で予測を作る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>選んだしきい値</td><td>この値以上を該当とする。決め方はレポートに書かれる</td></tr>
+        <tr><td>見つけた割合</td><td>本当に該当する人のうち、選べた割合</td></tr>
+        <tr><td>空振りの割合</td><td>該当しない人のうち、選んでしまった割合</td></tr>
+        <tr><td>当たりの割合</td><td>選んだ人のうち、本当に該当した割合。該当する人が少ないほど下がる</td></tr>
+        <tr><td>別のデータでの見込み</td><td>選ぶデータと測るデータを分けた成績。計画にはこちらを使う</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>空振りの割合が低くても、空振りの件数は少ないとは限らない。</b> 分母は「該当しない全員」です。該当しない人が10万人いれば、1%でも1,000人です。</li>
+      <li><b>左上に最も近い点が、最善とは限らない。</b> それは見逃しと空振りを同じ重さと考えたときの話です。重さが違えば、選ぶ点も変わります。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「解約予測で、何%以上の人に連絡すればいい？」</li>
+      <li>「不良の95%を見つけるには、検査値の基準をいくつにすればいい？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># モデルの予測から、しきい値を決める
+python references/roc-curve/scripts/analyze.py results/test_predictions.csv --out results
+
+# 見逃し1件5,000円、空振り1件500円の損失から決める
+python references/roc-curve/scripts/analyze.py results/test_predictions.csv --cost-miss 5000 --cost-false 500 --out results
+
+# 検査値の基準を決める
+python references/roc-curve/scripts/analyze.py data.csv --actual 不良 --positive 1 --column 検査値 --min-found 0.95 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--cost-miss 額 --cost-false 額</code></td><td>見逃し1件と、空振り1件の損失。合計が最小の位置を選ぶ</td></tr>
+        <tr><td><code>--min-found 0.9</code></td><td>最低でもこの割合を見つける</td></tr>
+        <tr><td><code>--max-false 0.05</code></td><td>空振りの割合をこれ以下に抑える</td></tr>
+        <tr><td><code>--actual 列 --positive 値</code></td><td>実際の結果の列と、見つけたい側の値</td></tr>
+        <tr><td><code>--column 列</code></td><td>確率や点数の列</td></tr>
+        <tr><td><code>--low</code></td><td>値が小さいほど該当しやすいときに付ける</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>しきい値</td><td>該当とみなす境目の値</td></tr>
+        <tr><td>真陽性率（TPR）</td><td>見つけた割合。再現率、感度とも呼ぶ</td></tr>
+        <tr><td>偽陽性率（FPR）</td><td>空振りの割合。1から引くと特異度になる</td></tr>
+        <tr><td>適合率</td><td>選んだ人のうち、本当に該当した割合。この解説の「当たりの割合」</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

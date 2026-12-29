@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUCの仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>AUC</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>AUCは、該当する側を上に並べられる確率</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">AUCは、分類の予測の良さを0から1の数で表したものです。該当する人としない人を1人ずつ選んだとき、該当する人のほうに高い確率を付けている割合にあたります。0.5は当てずっぽう、1は完全です。</p>
+    <p><a href="../roc-curve/guide.html">ROC曲線</a>の下の面積（Area Under the Curve）でもあるので、この名前が付いています。しきい値を決めなくても、予測どうしを比べられます。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#evaluate">結果を評価する</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li aria-current="step"><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>2つのモデルの差が、偶然かどうかを確かめたいとき</li>
+        <li>しきい値を決める前に、見分ける力を1つの数で知りたいとき</li>
+        <li>店舗や客層ごとに、予測が効いていない所を探したいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>線を引く位置を決めたい場合（<a href="../roc-curve/guide.html">ROC曲線</a>）</li>
+        <li>予測した確率そのものの正しさを見たい場合（各手法のレポートのlogloss）</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#feature">特徴量を作る・選ぶ</a>」の段階（1つの列だけで、どれだけ見分けられるかを測る）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>見分ける力の採点、モデルどうしの差の検定、グループごとの弱点探し</td></tr>
+        <tr><td>入れるもの</td><td>実際の結果と、予測した確率や点数の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>少ない側が最低5件、推奨30件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。「2人並べて、8割は正しく順位を付ける」と言い換える</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/pairs.jpg" src="assets/pairs.mp4" aria-label="解約した5人と続けた6人を総当たりで比べ、勝った割合が曲線の下の面積と一致することを見せる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 1人ずつ組にして、点数を比べる</button></li>
+        <li><button type="button" data-t="10.0">2. その割合は、ROC曲線の下の面積と同じ</button></li>
+        <li><button type="button" data-t="20.0">3. 見ているのは、並び順だけ</button></li>
+        <li><button type="button" data-t="29.0">4. 件数が少ないと、偶然で大きく動く</button></li>
+      </ol>
+    </figure>
+    <h4>総当たりで数える</h4>
+    <p>該当する人としない人の、全ての組を作ります。該当する人の点数が高ければ1勝、同じなら0.5勝と数え、勝った割合がAUCです。実際の計算では、点数の順位を使って一度に求めます。</p>
+    <h4>2つのモデルを比べる</h4>
+    <p>同じ人たちを予測した2つのモデルは、難しい人では両方が間違えやすく、成績が連動します。DeLong（デロング）の方法は、その連動を差し引いて、差が偶然かを調べます。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>AUCの式</h4>
+    <p>該当する人が <i>m</i> 人、しない人が <i>n</i> 人のときの式です。</p>
+    <div class="formula"><math display="block"><mi>AUC</mi><mo>=</mo><mfrac><mrow><mrow><mtext>勝った組の数</mtext><mo>+</mo><mn>0.5</mn><mo>×</mo><mtext>引き分けの数</mtext></mrow></mrow><mrow><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow></mrow></mfrac></math></div>
+    <h4>計算例</h4>
+    <p>解約した5人の確率は 0.92、0.81、0.74、0.55、0.38、続けた6人は 0.78、0.60、0.44、0.31、0.22、0.10 です。</p>
+    <p>解約した人ごとの勝ち数は 6、6、5、4、3 で、合計24です。組は 5 × 6 = 30 なので、AUCは 24 ÷ 30 = 0.80 になります。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>測るデータ</h4>
+    <p>学習に使ったデータで測ると、必ず高く出ます。学習にも設定選びにも使っていないデータで測ります。</p>
+    <h4>件数</h4>
+    <p>ぶれの大きさは、少ない側の件数でほぼ決まります。全体が1万件でも、該当が20件なら幅は広いままです。</p>
+    <h4>混ざったグループ</h4>
+    <p>新規客は解約しやすく、常連は解約しにくいデータでは、新規か常連かを当てるだけで全体のAUCが上がります。グループの中で見分けられているかは、分けて測らないと分かりません。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>しきい値を決めなくてよい。</b> 切る位置を決める前に、モデルを選べる。</li>
+      <li><b>割合に左右されにくい。</b> 該当する人が1割でも5割でも、同じ目盛りで読める。</li>
+      <li><b>差が偶然かを調べられる。</b> 95%の幅と、差のp値を計算できる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>確率や点数と、実際の結果がそろった表</td><td>分類の手法が出す <code>test_predictions.csv</code> をそのまま使える</td></tr>
+        <tr><td>候補になる数値の列が多い表</td><td>1列ずつのAUCで、手がかりになる列を探せる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>2つのモデルのどちらを採用するか決める</td><td>差が偶然の範囲なら、単純で説明しやすいほうを選べる</td></tr>
+        <tr><td>上位の人から順に対応する仕事</td><td>並び順の良さが、そのまま仕事の成果につながる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>確率の正しさは分からない。</b> 本当は5%の人に50%と出しても、並び順が正しければ下がらない。</li>
+      <li><b>使わない範囲も採点に入る。</b> 上位1%だけに連絡する仕事でも、下位の並び順まで平均される。</li>
+      <li><b>少数の側では甘く見える。</b> 該当が1%のデータでは、AUCが0.95でも選んだ人の大半が外れということがある。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>該当が数件しかないデータ</td><td>95%の幅が広く、良し悪しを言えない</td></tr>
+        <tr><td>該当する割合がとても小さいデータ</td><td>PR-AUCも一緒に見る。レポートには両方が出る</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>予測した確率をそのまま金額の計算に使う</td><td>確率のずれを測る logloss で評価する</td></tr>
+        <tr><td>しきい値を決めたい</td><td><a href="../roc-curve/guide.html">ROC曲線</a>で、見逃しと空振りを見比べる</td></tr>
+        <tr><td>数値の予測を評価したい</td><td>RMSEや決定係数を使う</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>金融</td><td>貸し倒れの予測モデルを新しくする価値があるか、今のモデルと比べる</td></tr>
+        <tr><td>医療の研究</td><td>新しい検査値が、従来の検査値より病気を見分けるか</td></tr>
+        <tr><td>マーケティング</td><td>購入予測が、どの店舗や客層で効いていないかを調べる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>LightGBMと線形モデルで予測した、同じ600人の解約の確率</td></tr>
+        <tr><td>分かること</td><td>2つのAUCの差が偶然の範囲かどうか</td></tr>
+        <tr><td>使い方</td><td>差が偶然の範囲なら、係数で説明できる線形モデルを採用する</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>見分ける力を1つの数にしたい、モデルを比べたい</td><td><b>AUC</b></td></tr>
+        <tr><td>しきい値を決めたい</td><td><a href="../roc-curve/guide.html">ROC曲線</a></td></tr>
+        <tr><td>何が予測に効いているかを知りたい</td><td><a href="../shap/guide.html">SHAP</a></td></tr>
+        <tr><td>仮説や確率の予測を、当てはまりで比べたい</td><td><a href="../likelihood/guide.html">尤度</a></td></tr>
+        <tr><td>2つのデータの分布の違いを知りたい</td><td><a href="../kl-divergence/guide.html">KL情報量</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>0.5前後</td><td>当てずっぽうと同じ。95%の幅が0.5をまたぐなら、良いとは言えない</td></tr>
+        <tr><td>0.7〜0.85</td><td>ある程度は見分けている。人の判断と組み合わせる使い方が多い</td></tr>
+        <tr><td>0.85以上</td><td>よく見分けている</td></tr>
+        <tr><td>0.99以上</td><td>良すぎる。答えにあたる情報が混ざっていないかを疑う</td></tr>
+        <tr><td>差の95%の幅が0をまたぐ</td><td>どちらのモデルが良いとも言えない</td></tr>
+        <tr><td>PR-AUC</td><td>選んだ人がどれだけ本物かを重視した指標。基準は、該当する人の割合</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>正解率ではない。</b> AUC 0.8は「80%の人を正しく分類する」という意味ではありません。2人を比べたときに、順位が正しい割合です。</li>
+      <li><b>よいとされる値は、仕事によって違う。</b> 上の目安は出発点です。人の行動の予測では0.7でも役立ち、検査では0.9でも足りないことがあります。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「LightGBMと線形モデル、どちらが解約をよく見分けている？差は偶然？」</li>
+      <li>「検査値Aだけで不良を見分けられる？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 1つの予測を採点する
+python references/auc/scripts/analyze.py results/test_predictions.csv --out results
+
+# 2つのモデルを比べる
+python references/auc/scripts/analyze.py results_a/test_predictions.csv --compare results_b/test_predictions.csv --out results
+
+# 列そのものの見分ける力を、プランごとに調べる
+python references/auc/scripts/analyze.py customers.csv --actual 解約 --positive はい --column 契約月数 --low --by プラン --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--compare ファイル</code></td><td>同じデータを予測した、別のモデルの <code>test_predictions.csv</code></td></tr>
+        <tr><td><code>--column 列1,列2</code></td><td>比べる確率や点数の列（5つまで）</td></tr>
+        <tr><td><code>--by 列</code></td><td>グループごとのAUCも出す</td></tr>
+        <tr><td><code>--actual 列 --positive 値</code></td><td>実際の結果の列と、見つけたい側の値</td></tr>
+        <tr><td><code>--low</code></td><td>値が小さいほど該当しやすいときに付ける</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>PR-AUC</td><td>見つけた割合と、当たりの割合の曲線の下の面積。少数の側を探すときに使う</td></tr>
+        <tr><td>DeLongの方法</td><td>同じデータで測った2つのAUCの差が、偶然かを調べる計算</td></tr>
+        <tr><td>マクロ平均</td><td>種類ごとのAUCを、件数に関係なく平均した値</td></tr>
+        <tr><td>Gini係数</td><td>2 × AUC − 1。金融でよく使う、同じ内容の別の目盛り</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

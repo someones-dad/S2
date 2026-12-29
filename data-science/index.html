@@ -23,7 +23,7 @@
   </nav>
   <main class="index">
     <h1>データ分析の流れと、手法の解説</h1>
-    <p class="lead">データを手にしてから結果を仕事に生かすまでを、7つの段階に分けました。33の解説が、どの段階で、どんなときに使うものかをたどれます。</p>
+    <p class="lead">データを手にしてから結果を仕事に生かすまでを、7つの段階に分けました。36の解説が、どの段階で、どんなときに使うものかをたどれます。</p>
     <section id="flow">
       <h2>全体の流れ</h2>
       <figure class="movie">
@@ -40,7 +40,7 @@
         <figcaption>弁当屋が仕込む数を決める例です。数値は人工データで実際に計算しました。音声はありません。</figcaption>
       </figure>
       <p>いつも7段階全てを通るわけではありません。たとえば「平均を知りたい」だけなら、1で終わります。評価の結果が悪ければ、前処理や特徴量に戻ってやり直します。</p>
-      <div class="scroll"><table><thead><tr><th>段階</th><th>答えを出す問い</th><th>使う手法</th></tr></thead><tbody><tr><td><a href="#know">1. データの特徴をつかむ</a></td><td>ふつうの値はどのくらいで、どれだけばらつき、極端な値はどれだけ出るか</td><td><a href="references/population-mean/guide.html">母集団平均</a>、<a href="references/sample-mean/guide.html">標本平均</a>、<a href="references/sample-variance/guide.html">標本分散</a>、<a href="references/unbiased-variance/guide.html">不偏分散</a>、<a href="references/kurtosis/guide.html">尖度</a></td></tr><tr><td><a href="#shape">2. 分布の形をとらえる</a></td><td>どの値がどれだけ出やすいか。知られている型の分布で表せるか</td><td><a href="references/density-estimation/guide.html">確率密度推定</a>、<a href="references/likelihood/guide.html">尤度</a>、<a href="references/maximum-likelihood/guide.html">最尤法</a>、<a href="references/kernel-density/guide.html">カーネル密度推定</a></td></tr><tr><td><a href="#prepare">3. 前処理をする</a></td><td>欠損・文字・単位の違いをどう直すか。時系列に周期や傾向はあるか</td><td><a href="references/data-conversion/guide.html">データ変換</a>、<a href="references/autocorrelation/guide.html">自己相関</a>、<a href="references/adf-test/guide.html">ADF検定</a>、<a href="references/stl/guide.html">STL分解</a></td></tr><tr><td><a href="#feature">4. 特徴量を作る・選ぶ</a></td><td>どの列が手がかりになるか。似た列や、要らない列はないか</td><td><a href="references/pca/guide.html">主成分分析</a></td></tr><tr><td><a href="#model">5. モデルを作る</a></td><td>知りたいのは、予測か、グループか、異常か、変化か</td><td><a href="references/linear/guide.html">線形モデル</a>、<a href="references/ridge/guide.html">リッジ回帰</a>、<a href="references/lasso/guide.html">ラッソ回帰</a>、<a href="references/decision-tree/guide.html">決定木</a>、<a href="references/random-forest/guide.html">ランダムフォレスト</a>、<a href="references/lightgbm/guide.html">LightGBM</a>、<a href="references/holt-winters/guide.html">Holt-Winters法</a>、<a href="references/arima/guide.html">ARIMA</a>、<a href="references/sarima/guide.html">SARIMA</a>、<a href="references/kmeans/guide.html">k-means</a>、<a href="references/hdbscan/guide.html">HDBSCAN</a>、<a href="references/isolation-forest/guide.html">Isolation Forest</a>、<a href="references/changefinder/guide.html">ChangeFinder</a>、<a href="references/transformer/guide.html">Transformer</a></td></tr><tr><td><a href="#evaluate">6. 結果を評価する</a></td><td>単純な方法に勝っているか。偶然ではないか。学習時と今で、データは同じか</td><td><a href="references/kl-divergence/guide.html">カルバック・ライブラー情報量</a>、<a href="references/density-ratio/guide.html">密度比推定</a></td></tr><tr><td><a href="#decide">7. 決め方に生かす</a></td><td>予測を受けて、何を、どれだけ、どの順にするか</td><td><a href="references/optimization/guide.html">数理最適化</a>、<a href="references/dynamic-programming/guide.html">動的計画法</a>、<a href="references/mcts/guide.html">モンテカルロ木探索</a></td></tr></tbody></table></div>
+      <div class="scroll"><table><thead><tr><th>段階</th><th>答えを出す問い</th><th>使う手法</th></tr></thead><tbody><tr><td><a href="#know">1. データの特徴をつかむ</a></td><td>ふつうの値はどのくらいで、どれだけばらつき、極端な値はどれだけ出るか</td><td><a href="references/population-mean/guide.html">母集団平均</a>、<a href="references/sample-mean/guide.html">標本平均</a>、<a href="references/sample-variance/guide.html">標本分散</a>、<a href="references/unbiased-variance/guide.html">不偏分散</a>、<a href="references/kurtosis/guide.html">尖度</a></td></tr><tr><td><a href="#shape">2. 分布の形をとらえる</a></td><td>どの値がどれだけ出やすいか。知られている型の分布で表せるか</td><td><a href="references/density-estimation/guide.html">確率密度推定</a>、<a href="references/likelihood/guide.html">尤度</a>、<a href="references/maximum-likelihood/guide.html">最尤法</a>、<a href="references/kernel-density/guide.html">カーネル密度推定</a></td></tr><tr><td><a href="#prepare">3. 前処理をする</a></td><td>欠損・文字・単位の違いをどう直すか。時系列に周期や傾向はあるか</td><td><a href="references/data-conversion/guide.html">データ変換</a>、<a href="references/autocorrelation/guide.html">自己相関</a>、<a href="references/adf-test/guide.html">ADF検定</a>、<a href="references/stl/guide.html">STL分解</a></td></tr><tr><td><a href="#feature">4. 特徴量を作る・選ぶ</a></td><td>どの列が手がかりになるか。似た列や、要らない列はないか</td><td><a href="references/pca/guide.html">主成分分析</a></td></tr><tr><td><a href="#model">5. モデルを作る</a></td><td>知りたいのは、予測か、グループか、異常か、変化か</td><td><a href="references/linear/guide.html">線形モデル</a>、<a href="references/ridge/guide.html">リッジ回帰</a>、<a href="references/lasso/guide.html">ラッソ回帰</a>、<a href="references/decision-tree/guide.html">決定木</a>、<a href="references/random-forest/guide.html">ランダムフォレスト</a>、<a href="references/lightgbm/guide.html">LightGBM</a>、<a href="references/holt-winters/guide.html">Holt-Winters法</a>、<a href="references/arima/guide.html">ARIMA</a>、<a href="references/sarima/guide.html">SARIMA</a>、<a href="references/kmeans/guide.html">k-means</a>、<a href="references/hdbscan/guide.html">HDBSCAN</a>、<a href="references/isolation-forest/guide.html">Isolation Forest</a>、<a href="references/changefinder/guide.html">ChangeFinder</a>、<a href="references/transformer/guide.html">Transformer</a></td></tr><tr><td><a href="#evaluate">6. 結果を評価する</a></td><td>単純な方法に勝っているか。どこで線を引くか。何を手がかりにしているか。学習時と今で、データは同じか</td><td><a href="references/auc/guide.html">AUC</a>、<a href="references/roc-curve/guide.html">ROC曲線</a>、<a href="references/shap/guide.html">SHAP</a>、<a href="references/kl-divergence/guide.html">カルバック・ライブラー情報量</a>、<a href="references/density-ratio/guide.html">密度比推定</a></td></tr><tr><td><a href="#decide">7. 決め方に生かす</a></td><td>予測を受けて、何を、どれだけ、どの順にするか</td><td><a href="references/optimization/guide.html">数理最適化</a>、<a href="references/dynamic-programming/guide.html">動的計画法</a>、<a href="references/mcts/guide.html">モンテカルロ木探索</a></td></tr></tbody></table></div>
     </section>
     <section id="know">
       <h2>1. データの特徴をつかむ</h2>
@@ -184,6 +184,8 @@
       <h3>ほかの段階の手法も使えます</h3>
       <ul>
         <li><a href="references/lasso/guide.html">ラッソ回帰（L1正則化）</a>: 予測に効く列だけを、元のまま残す</li>
+        <li><a href="references/auc/guide.html">AUC</a>: 1つの列だけで、どれだけ見分けられるかを測る</li>
+        <li><a href="references/shap/guide.html">SHAP</a>: 一度モデルを作り、予測を動かしていない列や、怪しい列を見つける</li>
         <li><a href="references/autocorrelation/guide.html">自己相関</a>: 「何時点前の値」を特徴量にするとよいかを調べる</li>
         <li><a href="references/stl/guide.html">STL分解</a>: 季節を除いた値や、傾向を特徴量にする</li>
         <li><a href="references/kl-divergence/guide.html">カルバック・ライブラー情報量（KL情報量）</a>: 2つのクラスで分布が違う列を見つけ、手がかりの候補にする</li>
@@ -317,11 +319,37 @@
     </section>
     <section id="evaluate">
       <h2>6. 結果を評価する</h2>
-      <p>使っていないデータで、単純な方法より良いかを確かめます。運用を始めたあとも、データが学習時から変わっていないかを見張ります。</p>
-      <p class="ask"><b>ここで答えを出す問い</b>: 単純な方法に勝っているか。偶然ではないか。学習時と今で、データは同じか</p>
+      <p>使っていないデータで、単純な方法より良いかを確かめ、予測の理由も調べます。運用を始めたあとも、データが学習時から変わっていないかを見張ります。</p>
+      <p class="ask"><b>ここで答えを出す問い</b>: 単純な方法に勝っているか。どこで線を引くか。何を手がかりにしているか。学習時と今で、データは同じか</p>
       <h3>予測やグループ分けの良し悪しを測る</h3>
       <p>次の指標は、各手法を実行するとレポートに自動で出ます。読み方は、それぞれの解説の「7. 結果の読み方」にあります。</p>
       <div class="scroll key"><table><thead><tr><th>目的</th><th>指標</th><th>見ること</th></tr></thead><tbody><tr><td>数値の予測</td><td>RMSE、MAE、決定係数</td><td>外れの大きさ。平均を答えるだけの予測と比べる</td></tr><tr><td>分類</td><td>AUC、PR-AUC、logloss、マクロF1</td><td>見分けられるか、確率が正しいか。当てたい側が少ないときは、正解率だけで判断しない</td></tr><tr><td>時系列の予測</td><td>過去に戻って予測し直したときの誤差</td><td>「直前の値」「1周期前の値」をそのまま使う予測と比べる</td></tr><tr><td>グループ分け</td><td>まとまりの良さ、分け方の安定度</td><td>関連のないデータを分けた場合と比べる</td></tr><tr><td>2つのデータの違い</td><td>KL情報量、密度比</td><td>同じ分布から偶然で出る大きさと比べる</td></tr></tbody></table></div>
+      <h3>分類の良し悪しを測り、線を引く</h3>
+      <a class="entry" id="auc" href="references/auc/guide.html">
+        <img src="references/auc/assets/pairs.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>AUC <span class="kind">評価指標</span></h4>
+          <p>分類の予測が、該当する側を上に並べられる確率。0.5は当てずっぽう、1は完全。</p>
+          <ul><li>2つのモデルの差が、偶然かどうかを確かめたいとき</li><li>しきい値を決める前に、見分ける力を1つの数で知りたいとき</li><li>店舗や客層ごとに、予測が効いていない所を探したいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="roc-curve" href="references/roc-curve/guide.html">
+        <img src="references/roc-curve/assets/threshold.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>ROC曲線 <span class="kind">評価指標</span></h4>
+          <p>しきい値を動かしたときの「見つけた割合」と「空振りの割合」を1本の曲線にし、どこで線を引くかを決める。</p>
+          <ul><li>確率が何%以上の人に連絡するか、線を引く位置を決めたいとき</li><li>見逃しと空振りの損失が違い、つり合う所を探したいとき</li><li>検査値などの1つの数値に、合否の基準を決めたいとき</li></ul>
+        </div>
+      </a>
+      <h3>予測の理由を調べる</h3>
+      <a class="entry" id="shap" href="references/shap/guide.html">
+        <img src="references/shap/assets/split.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>SHAP <span class="kind">モデルの説明</span></h4>
+          <p>1件の予測を「どの変数が、どれだけ押し上げ、押し下げたか」に分ける。足すと予測に一致する。</p>
+          <ul><li>この人の予測がなぜ高いのか、理由を説明したいとき</li><li>複雑なモデルが、全体として何を手がかりにしているかを知りたいとき</li><li>使うべきでない情報に頼っていないか、モデルを点検したいとき</li></ul>
+        </div>
+      </a>
       <h3>データの違いを測る</h3>
       <a class="entry" id="kl-divergence" href="references/kl-divergence/guide.html">
         <img src="references/kl-divergence/assets/bars.jpg" alt="" width="1280" height="720" loading="lazy">
@@ -377,6 +405,7 @@
       </a>
       <h3>ほかの段階の手法も使えます</h3>
       <ul>
+        <li><a href="references/roc-curve/guide.html">ROC曲線</a>: 見逃しと空振りの損失から、対応する相手の範囲を決める</li>
         <li><a href="references/density-estimation/guide.html">確率密度推定</a>: 需要が在庫を超える確率などを求め、備えの量を決める</li>
       </ul>
     </section>
@@ -384,7 +413,7 @@
       <h2>目的から選ぶ</h2>
       <p>どの手法がよいか迷ったら、次の順に進めます。Claudeに目的を伝えると、対話しながら選ぶこともできます。</p>
       <div class="scroll"><table><thead><tr><th>したいこと</th><th>進む順番</th></tr></thead><tbody>
-        <tr><td>解約しそうな人を予測する</td><td><a href="references/kl-divergence/guide.html">カルバック・ライブラー情報量</a> → <a href="references/data-conversion/guide.html">データ変換</a> → <a href="references/linear/guide.html">線形モデル</a> → <a href="references/lightgbm/guide.html">LightGBM</a>か<a href="references/random-forest/guide.html">ランダムフォレスト</a> → AUCなどで評価 → 運用を始めたら、入力の変化を見張る（KL情報量）</td></tr>
+        <tr><td>解約しそうな人を予測する</td><td><a href="references/kl-divergence/guide.html">カルバック・ライブラー情報量</a> → <a href="references/data-conversion/guide.html">データ変換</a> → <a href="references/linear/guide.html">線形モデル</a> → <a href="references/lightgbm/guide.html">LightGBM</a>か<a href="references/random-forest/guide.html">ランダムフォレスト</a> → <a href="references/auc/guide.html">AUC</a> → <a href="references/shap/guide.html">SHAP</a> → <a href="references/roc-curve/guide.html">ROC曲線</a> → 運用を始めたら、入力の変化を見張る（KL情報量）</td></tr>
         <tr><td>来月の売上を予測し、発注量を決める</td><td><a href="references/autocorrelation/guide.html">自己相関</a> → <a href="references/stl/guide.html">STL分解</a> → <a href="references/adf-test/guide.html">ADF検定</a> → <a href="references/holt-winters/guide.html">Holt-Winters法</a>か<a href="references/sarima/guide.html">SARIMA</a>か<a href="references/arima/guide.html">ARIMA</a> → 過去に戻って評価 → <a href="references/dynamic-programming/guide.html">動的計画法</a>か<a href="references/optimization/guide.html">数理最適化</a></td></tr>
         <tr><td>設備の不調の始まりを見つける</td><td><a href="references/autocorrelation/guide.html">自己相関</a> → <a href="references/stl/guide.html">STL分解</a> → <a href="references/changefinder/guide.html">ChangeFinder</a></td></tr>
         <tr><td>アンケートの平均に、差があるかを確かめる</td><td><a href="references/sample-mean/guide.html">標本平均</a> → <a href="references/unbiased-variance/guide.html">不偏分散</a></td></tr>

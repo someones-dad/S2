@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REFERENCES = ROOT / "references"
 START, END = "<!-- when: scripts/build_index.py が作る -->", "<!-- /when -->"
 KINDS = {"know": "統計手法", "shape": "統計手法", "evaluate": "統計手法", "decide": "最適化"}
-KIND = {"data-conversion": "前処理", "autocorrelation": "統計手法", "adf-test": "統計手法", "stl": "統計手法", "pca": "統計手法", "arima": "統計手法",
+KIND = {"data-conversion": "前処理", "autocorrelation": "統計手法", "adf-test": "統計手法", "stl": "統計手法", "pca": "統計手法", "arima": "統計手法", "auc": "評価指標", "roc-curve": "評価指標", "shap": "モデルの説明",
         "sarima": "統計手法", "holt-winters": "統計手法", "linear": "統計手法・機械学習"}
 # 評価の段階で使う指標。各手法のレポートに自動で出る
 METRICS = [("数値の予測", "RMSE、MAE、決定係数", "外れの大きさ。平均を答えるだけの予測と比べる"),
@@ -115,7 +115,6 @@ def section(i: int, stage: dict, specs: dict) -> str:
         body += f"""      <h3>予測やグループ分けの良し悪しを測る</h3>
       <p>次の指標は、各手法を実行するとレポートに自動で出ます。読み方は、それぞれの解説の「7. 結果の読み方」にあります。</p>
       <div class="scroll key"><table><thead><tr><th>目的</th><th>指標</th><th>見ること</th></tr></thead><tbody>{rows}</tbody></table></div>
-      <h3>データの違いを測る</h3>
 """
     for group in stage["groups"]:
         body += f"      <h3>{group['name']}</h3>\n" if group["name"] else ""
@@ -179,7 +178,7 @@ def route(goal: str, *steps) -> str:
 
 
 ROUTES = "".join([
-    route("解約しそうな人を予測する", "kl-divergence", "data-conversion", "linear", "lightgbm|random-forest", "AUCなどで評価", "運用を始めたら、入力の変化を見張る（KL情報量）"),
+    route("解約しそうな人を予測する", "kl-divergence", "data-conversion", "linear", "lightgbm|random-forest", "auc", "shap", "roc-curve", "運用を始めたら、入力の変化を見張る（KL情報量）"),
     route("来月の売上を予測し、発注量を決める", "autocorrelation", "stl", "adf-test", "holt-winters|sarima|arima", "過去に戻って評価", "dynamic-programming|optimization"),
     route("設備の不調の始まりを見つける", "autocorrelation", "stl", "changefinder"),
     route("アンケートの平均に、差があるかを確かめる", "sample-mean", "unbiased-variance"),
