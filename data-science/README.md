@@ -61,10 +61,10 @@ HTMLだけを取り出すと動画と体裁が失われます。フォルダご�
 
 ## 試す
 
-次のコマンドで、サンプルデータを `sample` フォルダに書き出せます。インターネット接続は要りません。
+次のコマンドで、サンプルデータを、このフォルダの隣の `sample` フォルダに書き出せます。インターネット接続は要りません。
 
 ```bash
-python examples/make_sample_data.py sample
+python examples/make_sample_data.py ../sample
 ```
 
 **機械学習の定番データ**（scikit-learn に付属する実データ。列名は日本語に直しています）
