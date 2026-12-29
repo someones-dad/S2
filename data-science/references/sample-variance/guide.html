@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>標本分散の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>標本分散</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>標本分散は、手元のデータの散らばりを表す</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">標本分散は、平均からの差を2乗して平均した値です。0なら全て同じ値で、散らばるほど大きくなります。平方根を取ったものが標準偏差で、元のデータと同じ単位になります。</p>
+    <p>手元のデータそのもののばらつきを表すときに使います。一部から全体のばらつきを見積もるときは、<a href="../unbiased-variance/guide.html">不偏分散</a>を使います。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#know">データの特徴をつかむ</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li aria-current="step"><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>手元のデータそのもののばらつきを、数字にしたいとき</li>
+        <li>担当者や曜日ごとに、安定しているかを比べたいとき</li>
+        <li>単位の違う列のばらつきを、変動係数で比べたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>一部のデータから、全体のばらつきを推定する場合（<a href="../unbiased-variance/guide.html">不偏分散</a>）</li>
+        <li>ごく一部の極端な値が、ばらつきの大半を占めるデータ</li>
+      </ul></div>
+    </div>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>ばらつきの大きさの計算、グループごとの安定度の比較</td></tr>
+        <tr><td>入れるもの</td><td>数値の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>2件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>分散は低い（単位が2乗）。標準偏差にすれば高い</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/squares.jpg" src="assets/squares.mp4" aria-label="5件の対応時間の偏差を正方形の面積で表し、ならして標本分散を求める動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 平均からの差（偏差）を測る</button></li>
+        <li><button type="button" data-t="6.5">2. 差を2乗して、打ち消し合わないようにする</button></li>
+        <li><button type="button" data-t="14.5">3. 面積をならした大きさが、標本分散</button></li>
+        <li><button type="button" data-t="22.5">4. 平均が同じでも、ばらつきは違う</button></li>
+      </ol>
+    </figure>
+    <p>差を2乗する理由は2つあります。プラスとマイナスを打ち消し合わせないためと、大きく離れた値を重く見るためです。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>標本分散の式</h4>
+    <div class="formula"><math display="block"><msup><mrow><mi>S</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msup><mrow><mrow><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>)</mo></mrow></mrow><mrow><mn>2</mn></mrow></msup></math></div>
+    <h4>計算例</h4>
+    <p>5件の対応時間 3、5、6、8、13分の平均は7分です。差は −4、−2、−1、+1、+6 で、2乗の合計は 16 + 4 + 1 + 1 + 36 = 58 です。</p>
+    <p>標本分散は 58 ÷ 5 = 11.6、標準偏差は √11.6 = 約3.4分です。</p>
+    <h4>変動係数</h4>
+    <p>標準偏差を平均で割った値です。売上と来客数のように、単位や大きさの違うもののばらつきを比べられます。上の例では 3.4 ÷ 7 = 約0.49 です。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>極端な値の影響</h4>
+    <p>2乗するため、1件の外れが結果の大半を決めることがあります。このスキルでは、最も離れた5%の件数が、ばらつきの何割を占めるかを表示します。</p>
+    <h4>混ぜてはいけないものを混ぜない</h4>
+    <p>担当や商品が違うデータをまとめると、平均の違いまでばらつきに入ります。グループに分けて比べます。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>ばらつきが1つの数になる。</b> 安定しているかどうかを、並べて比べられる。</li>
+      <li><b>足し算ができる。</b> 関係のない原因が重なったとき、分散は足し合わせられる。</li>
+      <li><b>多くの手法の土台になる。</b> 標準化、主成分分析、回帰などの計算に使われる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>左右対称に近い数値の列</td><td>平均±標準偏差に約7割、±2倍に約95%が入る、と読める</td></tr>
+        <tr><td>対象の全てがそろったデータ</td><td>件数nで割った値が、そのまま母集団の分散になる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>担当者や曜日ごとの安定度を比べる</td><td>平均が同じでも、ばらつきの違いが見える</td></tr>
+        <tr><td>単位の違う列をそろえる</td><td>標準偏差で割ると、同じ物差しになる（標準化）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>単位が2乗になる。</b> 「11.6分²」では伝わらない。標準偏差で伝える。</li>
+      <li><b>極端な値に弱い。</b> 1件の入力ミスで大きく変わる。</li>
+      <li><b>全体の推定には小さめ。</b> 一部のデータでは、母集団の分散より小さく出やすい。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>右に長く伸びる金額のデータ</td><td>少数の大きな値で決まる。対数を取るか、四分位の幅を使う</td></tr>
+        <tr><td>山が2つあるデータ</td><td>2つの集団の離れ方まで、ばらつきに含まれる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>抜き取り検査から、全体のばらつきを推定する</td><td>不偏分散を使う</td></tr>
+        <tr><td>左右どちらに散らばるかを知りたい</td><td>上下を区別しない。ヒストグラムで見る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>コールセンター</td><td>担当者ごとの対応時間の安定度</td></tr>
+        <tr><td>物流</td><td>配送にかかる日数のばらつきと、約束できる日数</td></tr>
+        <tr><td>教育</td><td>テストの得点の散らばりと、偏差値の計算</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>先月の全ての配送の、かかった日数と地域</td></tr>
+        <tr><td>分かること</td><td>平均は同じ2日でも、ある地域だけ標準偏差が大きいこと</td></tr>
+        <tr><td>使い方</td><td>その地域の約束日数に余裕を持たせ、原因を調べる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>手元のデータそのもののばらつき</td><td><b>標本分散</b></td></tr>
+        <tr><td>一部から、全体のばらつきを推定する</td><td><a href="../unbiased-variance/guide.html">不偏分散</a></td></tr>
+        <tr><td>極端な値の出やすさ</td><td><a href="../kurtosis/guide.html">尖度</a></td></tr>
+        <tr><td>分布の形そのもの</td><td><a href="../kernel-density/guide.html">カーネル密度推定</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>標準偏差が平均に比べて小さい</td><td>値がそろっている</td></tr>
+        <tr><td>離れた5%の件数が、ばらつきの半分以上</td><td>一部の値だけが散らばっている。入力ミスを疑う</td></tr>
+        <tr><td>グループで標準偏差が大きく違う</td><td>安定度に差がある。箱ひげ図で形も見る</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>名前の使い方が、本によって違う。</b> n−1で割る値を「標本分散」と呼ぶ本もあります。この資料では、nで割る値を標本分散、n−1で割る値を不偏分散と呼びます。</li>
+      <li><b>ソフトによって割る数が違う。</b> ExcelのVAR.PとNumPyのvarはn、ExcelのVAR.Sとpandasのvarはn−1で割ります。</li>
+      <li><b>標準偏差は、誤差ではない。</b> 標準偏差は1件ごとの散らばり、標準誤差は平均のぶれです。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「対応時間のばらつきを、担当者ごとに比べて」</li>
+      <li>「どの商品の売上が安定している？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># ばらつきの計算
+python references/sample-variance/scripts/analyze.py data.csv --column 対応時間 --out results
+
+# グループごとの比較
+python references/sample-variance/scripts/analyze.py data.csv --column 対応時間 --by 担当 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--by 列</code></td><td>グループごとのばらつきを比べる</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>偏差</td><td>値と平均の差</td></tr>
+        <tr><td>標準偏差</td><td>分散の平方根。元のデータと同じ単位</td></tr>
+        <tr><td>変動係数</td><td>標準偏差 ÷ 平均。単位の違うものを比べられる</td></tr>
+        <tr><td>標準化</td><td>平均を引き、標準偏差で割って、そろえること</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

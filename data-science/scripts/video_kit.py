@@ -87,7 +87,7 @@ def update_guide(guide: Path, log: str) -> None:
     guide.write_text(text, encoding="utf-8")
 
 
-def build(functions: dict, out: Path) -> None:
+def build(functions: dict, out: Path, guide: Path | None = None) -> None:
     """引数で指定された動画（省略時は全て）を作り、場面の開始時刻を表示する。
 
     複数あるときは、1本ごとに子プロセスを起動して並列に作る。
@@ -101,7 +101,7 @@ def build(functions: dict, out: Path) -> None:
         log = functions[names[0]](out / f"{names[0]}.mp4")
         print(log)
         if not os.environ.get("DS_VIDEO_CHILD"):
-            update_guide(out.parent / "guide.html", log)
+            update_guide(guide or out.parent / "guide.html", log)
         return
 
     def run(name):
@@ -112,6 +112,6 @@ def build(functions: dict, out: Path) -> None:
         results = list(pool.map(run, names))
     for name, result in zip(names, results):
         print(result.stdout if result.returncode == 0 else f"{name} の作成に失敗しました。\n{result.stderr}", end="")
-    update_guide(out.parent / "guide.html", "".join(r.stdout for r in results if r.returncode == 0))
+    update_guide(guide or out.parent / "guide.html", "".join(r.stdout for r in results if r.returncode == 0))
     if any(r.returncode for r in results):
         raise SystemExit(1)

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>不偏分散の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>不偏分散</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>不偏分散は、一部のデータから全体のばらつきを見積もる</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">不偏分散は、平均からの差の2乗の合計を、件数nではなく <b>n−1</b> で割った値です。抜き取った一部のデータから、全体（母集団）のばらつきを偏りなく見積もれます。</p>
+    <p>nで割ると小さめに出ます。その分を、割る数を1つ減らして補います。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#know">データの特徴をつかむ</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li aria-current="step"><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>抜き取った製品から、全体のばらつきを見積もりたいとき</li>
+        <li>件数が少なく、nで割ると小さめに出てしまうとき</li>
+        <li>2つの機械や工程の、ばらつきの差を確かめたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>全てのデータがある場合（<a href="../sample-variance/guide.html">標本分散</a> の式でよい）</li>
+        <li>極端な値が多く、2乗すると結果が不安定になるデータ</li>
+      </ul></div>
+    </div>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>母集団のばらつきの推定、2つ以上のグループのばらつきの比較</td></tr>
+        <tr><td>入れるもの</td><td>無作為に抜き出した、数値の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低5件、推奨30件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>標準偏差にすれば高い。n−1の理由は少し説明が要る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/divide.jpg" src="assets/divide.mp4" aria-label="4個の抜き取りを2万回繰り返し、nで割ると小さめ、n−1で割るとちょうどよくなることを示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 手元の平均は、手元のデータに寄っている</button></li>
+        <li><button type="button" data-t="7.5">2. nで割ると小さめ、n−1で割るとちょうどよい</button></li>
+        <li><button type="button" data-t="17.5">3. 件数が多ければ、違いはほとんどない</button></li>
+      </ol>
+    </figure>
+    <p>本当の平均（母集団平均）が分かっていれば、nで割ってかまいません。ふつうは分からないので、手元のデータの平均で代用します。その平均は手元のデータに最も近い位置にあるため、差が少しだけ小さく測られます。</p>
+    <p>n−1は、自由に動ける値の数でもあります。4個の差は、合計が必ず0になるので、3個が決まれば残り1個も決まります。これを自由度といいます。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>不偏分散の式</h4>
+    <div class="formula"><math display="block"><msup><mrow><mi>s</mi></mrow><mrow><mn>2</mn></mrow></msup><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msup><mrow><mrow><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>)</mo></mrow></mrow><mrow><mn>2</mn></mrow></msup></math></div>
+    <h4>計算例</h4>
+    <p>5個の重さの差の2乗の合計が58なら、不偏分散は 58 ÷ 4 = 14.5 です。nで割った <a href="../sample-variance/guide.html">標本分散</a>は 58 ÷ 5 = 11.6 で、2割小さくなります。</p>
+    <p>100個なら、違いは1%しかありません。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>件数</h4>
+    <p>分散の推定は、平均の推定より多くの件数が要ります。10個の抜き取りでは、標準偏差の95%の幅は、推定値の約0.7倍から1.8倍まで広がります。</p>
+    <h4>極端な値</h4>
+    <p>分布が正規分布から外れていると、式で求めた幅は狭すぎることがあります。このスキルでは、その場合に抜き出し直し（ブートストラップ）で幅を求めます。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>偏りがない。</b> 何度も抜き取りを繰り返すと、平均して本当の分散に一致する。</li>
+      <li><b>幅を付けられる。</b> ばらつきの推定にも、95%の幅を示せる。</li>
+      <li><b>ほかの計算の部品になる。</b> 標準誤差、t検定、分散分析は、この値を使う。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>無作為に抜き取った検査の記録</td><td>全体のばらつきを、偏りなく見積もれる</td></tr>
+        <tr><td>数件〜数十件の少ないデータ</td><td>nで割った場合との差が大きく、使う意味が大きい</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>機械や工程のばらつきの差を確かめる</td><td>差が偶然かどうかを判定できる</td></tr>
+        <tr><td>製品が規格に収まるかを見積もる</td><td>全体の標準偏差から、外れる割合を計算できる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>少ない件数では、幅がとても広い。</b> 偏りはなくても、1回ごとの当たり外れは大きい。</li>
+      <li><b>極端な値に弱い。</b> 2乗するため、1件で大きく変わる。</li>
+      <li><b>平方根を取ると、わずかに小さめ。</b> 標準偏差には、少しだけ偏りが残る。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>極端な値がときどき出るデータ</td><td>推定が安定せず、幅も広くなる</td></tr>
+        <tr><td>続けて測った時系列</td><td>隣どうしが似ていて、実際のばらつきより小さく出る</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>全てのデータがある</td><td>nで割る標本分散の式でよい</td></tr>
+        <tr><td>ばらつきの原因を知りたい</td><td>大きさは分かるが、原因は別に調べる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>製造</td><td>抜き取り検査から、全製品の重さのばらつきを推定する</td></tr>
+        <tr><td>研究</td><td>実験の測定誤差の大きさを見積もる</td></tr>
+        <tr><td>在庫</td><td>需要のばらつきから、安全在庫を決める</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>機械AとBの製品を、30個ずつ量った重さ</td></tr>
+        <tr><td>分かること</td><td>それぞれの標準偏差と95%の幅、ばらつきに差があると言えるか</td></tr>
+        <tr><td>使い方</td><td>差があれば、ばらつきの大きい機械を先に点検する</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>一部から、全体のばらつきを推定する</td><td><b>不偏分散</b></td></tr>
+        <tr><td>手元のデータそのもののばらつき</td><td><a href="../sample-variance/guide.html">標本分散</a></td></tr>
+        <tr><td>平均の差を調べたい</td><td><a href="../sample-mean/guide.html">標本平均</a></td></tr>
+        <tr><td>極端な値の出やすさを調べたい</td><td><a href="../kurtosis/guide.html">尖度</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>95%の幅が、推定値の±2割以内</td><td>ばらつきの見積もりは安定している</td></tr>
+        <tr><td>幅が2倍以上に広い</td><td>件数が足りない。数を増やしてから判断する</td></tr>
+        <tr><td>グループの差のp値が0.05未満</td><td>ばらつきに差があると考える（ルビーン検定）</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>n−1で割れば正確、ではない。</b> なくなるのは偏りだけで、件数が少なければ大きく外れます。</li>
+      <li><b>最尤法の答えとは違う。</b> 正規分布の<a href="../maximum-likelihood/guide.html">最尤推定</a>では、nで割った値になります。件数が多ければ、差は気になりません。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「抜き取り検査の結果から、全体のばらつきを推定して」</li>
+      <li>「2台の機械で、ばらつきに差があるか調べて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 全体のばらつきの推定
+python references/unbiased-variance/scripts/analyze.py sample.csv --column 重さ --out results
+
+# ばらつきの差の検定
+python references/unbiased-variance/scripts/analyze.py sample.csv --column 重さ --by 機械 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--by 列</code></td><td>グループごとの推定と、差の検定</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>不偏</td><td>何度も繰り返したとき、平均して本当の値に一致すること</td></tr>
+        <tr><td>自由度</td><td>自由に動ける値の数。ここではn−1</td></tr>
+        <tr><td>ルビーン検定</td><td>グループのばらつきに差があるかを調べる方法。正規分布から外れていても使いやすい</td></tr>
+        <tr><td>ブートストラップ</td><td>手元のデータから抜き出し直し、推定のぶれを調べる方法</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

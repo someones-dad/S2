@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自己相関の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>自己相関</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>自己相関は、過去の自分とどれだけ似ているかを測る</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">自己相関は、時系列を何時点かずらして元の系列と重ね、どれだけ似ているかを表す数です。7日ずらして高ければ、1週間の周期があると分かります。</p>
+    <p>どのずれでも低ければ、過去の値は先の手がかりになりません。予測のモデルを作る前に、予測できる見込みがあるかを確かめられます。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#prepare">前処理をする</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li aria-current="step"><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>曜日や季節の周期があるか、確かめたいとき</li>
+        <li>「何日前の値」を予測に使えばよいかを決めたいとき</li>
+        <li>予測の外れに、取り残した規則がないかを調べるとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>時間の順に意味がないデータ</li>
+        <li>水準が大きく動く系列をそのまま見る場合（先に <a href="../adf-test/guide.html">ADF検定</a>）</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#feature">特徴量を作る・選ぶ</a>」の段階（「何時点前の値」を特徴量にするとよいかを調べる）、「<a href="../../index.html#evaluate">結果を評価する</a>」の段階（時系列モデルの外れに、取り残した規則がないかを見る）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>周期の発見、過去の値が効く長さ、でたらめな動きかどうかの判定</td></tr>
+        <tr><td>入れるもの</td><td>同じ間隔で並んだ、1本の数値の列と日時</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低20時点、推奨100時点以上（周期の4倍以上）</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。「先週の同じ曜日と似ている」と伝えられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/shift.jpg" src="assets/shift.mp4" aria-label="日ごとの売上をずらして重ね、7日の周期を見つけ、棒の並び方の読み方を示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. ずらした自分と、重ねてみる</button></li>
+        <li><button type="button" data-t="11.0">2. ずらす日数ごとに並べると、周期が見える</button></li>
+        <li><button type="button" data-t="20.5">3. 棒の並び方で、性質が分かる</button></li>
+      </ol>
+    </figure>
+    <p>ずらす時点の数をラグと呼びます。ラグごとの自己相関を棒で並べた図がコレログラムです。</p>
+    <h4>偏自己相関</h4>
+    <p>昨日と今日、今日と明日が似ていれば、昨日と明日も自然に似ます。間の日を通した影響を除き、直接のつながりだけを見るのが偏自己相関です。レポートには両方の図があります。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>自己相関の式</h4>
+    <div class="formula"><math display="block"><msub><mrow><mi>r</mi></mrow><mrow><mi>k</mi></mrow></msub><mo>=</mo><mfrac><mrow><mrow><msubsup><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mi>k</mi><mo>+</mo><mn>1</mn></mrow><mi>n</mi></msubsup><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>t</mi></mrow></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>)</mo><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mrow><mi>t</mi><mo>−</mo><mi>k</mi></mrow></mrow></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>)</mo></mrow></mrow><mrow><mrow><msubsup><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></msubsup><msup><mrow><mrow><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>t</mi></mrow></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>)</mo></mrow></mrow><mrow><mn>2</mn></mrow></msup></mrow></mrow></mfrac></math></div>
+    <h4>計算例</h4>
+    <p>2、4、6、4、2、4、6、4 は、4時点で一回りする系列です。平均4との差は −2、0、2、0、−2、0、2、0 で、2乗の合計は16です。</p>
+    <p>2時点ずらすと、掛けた値の合計は −12 なので −12 ÷ 16 = −0.75。4時点ずらすと合計は8なので 8 ÷ 16 = 0.5 です。完全に繰り返していても、重なる点が減る分だけ1より小さくなります。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>傾向を先に取り除く</h4>
+    <p>右上がりの系列では、近い時点どうしが必ず似るため、どのラグも高くなります。差を取るか、<a href="../stl/guide.html">STL分解</a>で傾向を除いてから見ます。このスキルは、周期を探すときに自動で傾向を除きます。</p>
+    <h4>偶然の範囲</h4>
+    <p>つながりのない系列でも、±1.96 ÷ √件数 ほどの値は出ます。100時点なら ±0.196 です。この帯の中の棒は、無視してかまいません。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>周期を数で見つけられる。</b> グラフを眺めるだけでは迷う周期も、棒の高さで決められる。</li>
+      <li><b>予測の見込みが分かる。</b> どの棒も帯の中なら、過去だけからの予測は難しい。</li>
+      <li><b>計算が軽い。</b> 数万時点でもすぐに終わる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>同じ間隔で記録された系列</td><td>ずらす意味がはっきりする</td></tr>
+        <tr><td>周期の4倍以上の長さがある系列</td><td>何度も重ねられ、値が安定する</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>時系列モデルの設定を決める</td><td>季節の長さや、使う過去の長さの候補が分かる</td></tr>
+        <tr><td>モデルの外れを点検する</td><td>外れに自己相関が残れば、取り残した規則がある</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>直線的なつながりしか見えない。</b> 複雑な関係は、値が0に近くても残っていることがある。</li>
+      <li><b>傾向に引っ張られる。</b> 傾向があると、全ての棒が高くなる。</li>
+      <li><b>原因は分からない。</b> 似ていることと、影響していることは違う。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>間隔がばらばらな記録</td><td>「1時点前」の意味が一定でない。先に間隔をそろえる</td></tr>
+        <tr><td>欠けた日が多い系列</td><td>ずらしたときに、違う曜日が重なる</td></tr>
+        <tr><td>短い系列</td><td>偶然の範囲が広く、何も言えない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>別の列との関係を知りたい</td><td>2本の系列を比べる、相互相関や回帰を使う</td></tr>
+        <tr><td>水準が落ち着いているかを判定したい</td><td><a href="../adf-test/guide.html">ADF検定</a>のほうが向いている</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>小売</td><td>売上に、週や月の周期があるか</td></tr>
+        <tr><td>設備</td><td>振動や電力の周期と、その乱れ</td></tr>
+        <tr><td>予測モデルの点検</td><td>予測の外れに、規則が残っていないか</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>1店舗の、日ごとの売上140日分</td></tr>
+        <tr><td>分かること</td><td>7日前との自己相関が0.77で、1週間の周期があること</td></tr>
+        <tr><td>使い方</td><td>曜日の周期を7として<a href="../sarima/guide.html">SARIMA</a>で予測し、「7日前の売上」を特徴量にする</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>周期や、過去の値が効く長さを知りたい</td><td><b>自己相関</b></td></tr>
+        <tr><td>差を取るべきかを決めたい</td><td><a href="../adf-test/guide.html">ADF検定</a></td></tr>
+        <tr><td>周期を取り出したい、除きたい</td><td><a href="../stl/guide.html">STL分解</a></td></tr>
+        <tr><td>先の値を予測したい</td><td><a href="../sarima/guide.html">SARIMA</a>、<a href="../holt-winters/guide.html">Holt-Winters法</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>等間隔に高い棒が並ぶ</td><td>その間隔の周期がある</td></tr>
+        <tr><td>なかなか減らない棒</td><td>傾向があるか、ふらふらと動く系列。差を取って見直す</td></tr>
+        <tr><td>1本目だけ高い</td><td>直前の値だけが効いている</td></tr>
+        <tr><td>全て帯の中</td><td>過去からの手がかりがない。平均で予測するのと変わらない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>帯を1本だけ超えても、意味があるとは限らない。</b> 20本調べれば、つながりがなくても1本くらいは超えます。周期として説明がつくかを考えます。</li>
+      <li><b>自己相関が高ければ良い予測ができる、とは限らない。</b> 傾向だけで高くなっていることがあります。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「売上に周期があるか調べて」</li>
+      <li>「過去の売上から、先を予測できそう？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 周期とつながりを調べる
+python references/autocorrelation/scripts/analyze.py sales.csv --column 売上 --time-col 日付 --where 店舗=渋谷店 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--time-col 日付</code></td><td>日時の列。その順に並べてから調べる</td></tr>
+        <tr><td><code>--lags 28</code></td><td>何時点前まで調べるか</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>ラグ</td><td>ずらす時点の数</td></tr>
+        <tr><td>コレログラム</td><td>ラグごとの自己相関を棒で並べた図</td></tr>
+        <tr><td>偏自己相関</td><td>間の時点を通した影響を除いた、直接のつながり</td></tr>
+        <tr><td>リュング・ボックス検定</td><td>いくつかのラグをまとめて、つながりがあるかを調べる検定</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

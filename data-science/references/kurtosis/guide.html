@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>尖度の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>尖度</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>尖度は、極端な値の出やすさを表す</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">尖度（せんど）は、平均から大きく離れた値が、どれだけ出やすいかを表す数です。正規分布を0とし、プラスなら極端な値が出やすく、マイナスなら出にくいことを示します。</p>
+    <p>標準偏差が同じでも、ふだんは穏やかでときどき大きく外れるデータと、いつも同じくらい動くデータがあります。その違いを見分けます。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#know">データの特徴をつかむ</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li aria-current="step"><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>株価の変動のように、めったにない大きな値が心配なとき</li>
+        <li>正規分布を前提にした計算を、使ってよいか確かめたいとき</li>
+        <li>ばらつきは同じでも、外れ方の違う2つのデータを比べたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>百件に満たないデータ（値が大きくぶれる）</li>
+        <li>左右の偏りを知りたい場合（尖度は左右を区別しない）</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#shape">分布の形をとらえる</a>」の段階（正規分布とみなしてよいか、裾の重さで確かめる）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>裾の重さの測定、正規分布とみなしてよいかの確認</td></tr>
+        <tr><td>入れるもの</td><td>数値の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低20件、推奨200件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。「正規分布より、極端な値が出やすい」と言い換えて伝える</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/tails.jpg" src="assets/tails.mp4" aria-label="標準偏差が同じ3つの分布を比べ、4乗の効き方と、1件の値で尖度が大きく変わることを示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. ばらつきは同じでも、外れ方が違う</button></li>
+        <li><button type="button" data-t="8.0">2. 差を4乗すると、極端な値だけが目立つ</button></li>
+        <li><button type="button" data-t="16.0">3. 正規分布を0として比べる</button></li>
+        <li><button type="button" data-t="23.0">4. たった1件で、大きく変わる</button></li>
+      </ol>
+    </figure>
+    <p>差を4乗するので、平均の近くの値はほとんど効かず、遠く離れた値だけが効きます。標準偏差の1倍の値は1、3倍の値は81の重さになります。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>尖度の式</h4>
+    <div class="formula"><math display="block"><mtext>尖度</mtext><mo>=</mo><mfrac><mrow><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msup><mrow><mrow><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>−</mo><mover><mi>x</mi><mo>¯</mo></mover><mo>)</mo></mrow></mrow><mrow><mn>4</mn></mrow></msup></mrow></mrow><mrow><msup><mrow><mi>S</mi></mrow><mrow><mn>4</mn></mrow></msup></mrow></mfrac><mo>−</mo><mn>3</mn></math></div>
+    <p>正規分布では、割り算の部分がちょうど3になります。3を引いて0を基準にした値が、この資料の尖度です（超過尖度とも呼びます）。スキルでは、件数が少ないときの偏りを補正した値を示します。</p>
+    <h4>計算例</h4>
+    <p>10件のうち9件が0、1件が10のデータでは、平均が1、分散が9です。4乗の平均は (9 × 1 + 6561) ÷ 10 = 657 なので、尖度は 657 ÷ 81 − 3 = 約5.1です。1件の外れだけで、大きなプラスになります。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>件数</h4>
+    <p>尖度は、めったに出ない値で決まるため、とてもぶれます。正規分布から100件を選んだだけでも、およそ −0.7 〜 +1.2 の範囲で動きます。このスキルでは、同じ件数の正規分布で出る範囲と比べて判定します。</p>
+    <h4>入力ミス</h4>
+    <p>桁の間違いが1件あるだけで、値が跳ね上がります。最も離れた1件を除いた値も表示します。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>標準偏差では見えない危険が分かる。</b> めったにない大きな外れへの備えが必要かを示せる。</li>
+      <li><b>前提の確認になる。</b> 正規分布を仮定する計算を、使ってよいかの目安になる。</li>
+      <li><b>単位に左右されない。</b> 円でもドルでも、同じ値になる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数百件以上ある、数値の列</td><td>極端な値の割合を安定して見積もれる</td></tr>
+        <tr><td>日ごとの変化率や誤差</td><td>0のまわりの散らばり方を比べやすい</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>損失や故障への備えを決める</td><td>標準偏差の3倍を超える値が、正規分布の何倍出るかが分かる</td></tr>
+        <tr><td>モデルの外れ方を調べる</td><td>ときどき大きく外す予測かどうかを確かめられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>少ない件数ではあてにならない。</b> たまたま極端な値が入ったかどうかで決まる。</li>
+      <li><b>左右を区別しない。</b> 上に外れるのか、下に外れるのかは分からない。</li>
+      <li><b>名前から誤解されやすい。</b> 山のとがり具合を表す数ではない。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>百件に満たないデータ</td><td>ぶれが大きく、判定できない</td></tr>
+        <tr><td>山が2つあるデータ</td><td>マイナスになり、「穏やかな分布」と間違えやすい</td></tr>
+        <tr><td>種類の少ない、とびとびの値</td><td>裾という考え方が合わない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>どの行が異常かを知りたい</td><td><a href="../isolation-forest/guide.html">Isolation Forest</a>などを使う</td></tr>
+        <tr><td>極端な値の確率を計算したい</td><td>数だけでは求まらない。<a href="../maximum-likelihood/guide.html">最尤法</a>で分布を当てはめる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>金融</td><td>値動きに、大きな急落が混ざりやすいか</td></tr>
+        <tr><td>製造</td><td>寸法が、ときどき大きく外れる工程を見つける</td></tr>
+        <tr><td>サービス運用</td><td>応答時間に、極端に遅い例が混ざるか</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>過去3年の、1日ごとの為替の変化率</td></tr>
+        <tr><td>分かること</td><td>尖度がプラスで、標準偏差の3倍を超える日が正規分布の何倍もあること</td></tr>
+        <tr><td>使い方</td><td>損失の見積もりに正規分布を使うのをやめ、裾の重い分布で備えを決める</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>極端な値の出やすさ</td><td><b>尖度</b></td></tr>
+        <tr><td>ふだんのばらつき</td><td><a href="../sample-variance/guide.html">標本分散</a>、<a href="../unbiased-variance/guide.html">不偏分散</a></td></tr>
+        <tr><td>分布の形や山の数</td><td><a href="../kernel-density/guide.html">カーネル密度推定</a></td></tr>
+        <tr><td>裾の確率を式で求めたい</td><td><a href="../maximum-likelihood/guide.html">最尤法</a>（t分布など）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>0に近く、正規分布の範囲の中</td><td>正規分布とみなしても、裾については大きな問題がない</td></tr>
+        <tr><td>範囲を超えてプラス</td><td>極端な値が出やすい。平均や標準偏差だけで備えを決めない</td></tr>
+        <tr><td>範囲を超えてマイナス</td><td>極端な値が出にくい。上限のあるデータか、山が2つある可能性</td></tr>
+        <tr><td>1件を除くと大きく変わる</td><td>その1件が全てを決めている。正しい値かを確かめる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>「とがり」ではない。</b> 山が鋭く見えるかどうかは、尖度では決まりません。裾の重さを表します。</li>
+      <li><b>ソフトによって基準が違う。</b> 正規分布を3とする流儀と、0とする流儀があります。ExcelのKURTとこのスキルは、0を基準にします。</li>
+      <li><b>0なら正規分布、とは限らない。</b> 左右の偏りや山の数は、別に確かめます。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「値動きに、極端な値が出やすいか調べて」</li>
+      <li>「このデータを正規分布とみなしていい？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 尖度と、裾の割合
+python references/kurtosis/scripts/analyze.py returns.csv --column 変化率 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>裾</td><td>分布の両端の、値が少ない部分</td></tr>
+        <tr><td>超過尖度</td><td>正規分布の3を引き、0を基準にした尖度</td></tr>
+        <tr><td>歪度（わいど）</td><td>分布の左右の偏りを表す数。3乗を使う</td></tr>
+        <tr><td>正規分布</td><td>平均を中心に左右対称な、釣り鐘の形の分布</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

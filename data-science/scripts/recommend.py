@@ -21,12 +21,17 @@ from pathlib import Path
 REFERENCES = Path(__file__).resolve().parent.parent / "references"
 UNSURE = "unsure"
 
+# 予測の前に調べておくとよいこと
+FIRST = {"forecast": "autocorrelation（周期と、効いている過去）、adf-test（差を取るか）、stl（傾向と季節）、changefinder（途中の変化）",
+         "predict": "kl-divergence（結果によって分布が違う項目）、kernel-density（偏りや山の数）。運用を始めたら kl-divergence で入力の変化を見張る"}
+
 GOALS = {
     "predict": "結果を予測・分類する、または何が効いているかを知る（解約、価格、合否など）",
     "forecast": "値の履歴から、この先の値を予測する（来月の売上など）",
     "group": "似たものどうしに分ける（顧客のタイプ分けなど）",
     "anomaly": "おかしなデータを探す（不正、故障、入力ミスなど）",
     "summarize": "多くの項目を、少なくまとめる・減らす",
+    "understand": "データの性質を調べる・確かめる（平均、ばらつき、分布の形、周期、2つのデータの違いなど）",
     "optimize": "制約の中で、最も良い決め方を求める（予算、発注、順番など）",
     "text": "文字列を、別の書き方に変換する（表記の統一など）",
     "other": "どれにも当てはまらない（集計、画像や文章の生成、施策の効果の証明など）",
@@ -40,8 +45,23 @@ QUESTIONS = [
     ("goal", {}, "結果を見て、何を決めたい・知りたいですか", GOALS),
     ("labels", {"goal": ["predict"]}, "予測したい結果が、過去の分は記録されていますか（例: 解約した・しない）",
      {"yes": "記録がある", "no": "記録がない"}),
-    ("labels", {"goal": ["anomaly"]}, "過去に「異常だった」と分かっている記録が、数十件以上ありますか",
+    ("find", {"goal": ["anomaly"]}, "探したいのは、どちらですか",
+     {"row": "ほかと違う、1件ごとのデータ（不正な取引、入力ミスなど）", "change": "時間の流れの中で、様子が変わった時点（設備の不調の始まりなど）"}),
+    ("labels", {"goal": ["anomaly"], "find": ["row", UNSURE]}, "過去に「異常だった」と分かっている記録が、数十件以上ありますか",
      {"yes": "ある", "no": "ない、または数件だけ"}),
+    ("look", {"goal": ["understand"]}, "何を調べたいですか",
+     {"average": "平均（ふつうの値の大きさ）", "spread": "ばらつきの大きさ", "tail": "極端な値の出やすさ",
+      "shape": "値の分布の形や、確率", "differ": "2つのデータの違い（先月と今月、解約した人としない人など）", "time": "時間とともに動く値の性質"}),
+    ("whole", {"look": ["average", "spread"]}, "手元のデータは、知りたい対象の全てですか",
+     {"yes": "全て（全社員、全店舗など）", "no": "一部（アンケートの回答、抜き取り検査など）"}),
+    ("form", {"look": ["shape"]}, "分布について、何をしたいですか",
+     {"free": "形を見たい（山がいくつあるかなど）", "formula": "式で表して、確率の計算や見積もりに使いたい",
+      "compare": "どの表し方がよいか比べて、確率を求めたい", "hypothesis": "「5%か、8%か」のように、候補の値を比べたい"}),
+    ("differ", {"look": ["differ"]}, "2つのデータの違いの、何を知りたいですか",
+     {"size": "どの項目が、どれだけ違うか", "rows": "どの行が違うか、または偏りを重みで直したい"}),
+    ("time", {"look": ["time"]}, "時間とともに動く値の、何を知りたいですか",
+     {"cycle": "周期があるか、何日前の値が関係するか", "stable": "水準が落ち着いているか（予測の前の確認）",
+      "split": "季節の影響を除いた、本当の増減", "change": "いつ様子が変わったか"}),
     ("want", {"goal": ["predict"], "labels": ["yes", UNSURE]}, "結果として、何がいちばん欲しいですか",
      {"accuracy": "できるだけ当たる予測", "easy": "手間をかけず、安定した予測",
       "formula": "どの項目がどれだけ効くかを、数字で説明したい", "rules": "人が読んで使える判断のルール",
@@ -84,7 +104,7 @@ WORTH_SHOWING = {"similar": ("yes", ["predict"]), "wide": ("yes", ["group"]),
 
 # 薦める手法がないときに伝えること。先に当てはまったものを使う
 ADVICE = [
-    ({"goal": ["other"]}, "このスキルに合う手法はありません。集計なら普通の表計算や集計で足ります。画像・文章の生成には学習済みの大きなモデル、"
+    ({"goal": ["other"]}, "このスキルに合う手法はありません。件数や合計を出すだけなら、普通の表計算で足ります。画像・文章の生成には学習済みの大きなモデル、"
      "施策の効果の証明には比較実験が必要です。無理に当てはめず、その旨を伝えてください。"),
     ({"goal": [UNSURE]}, "目的がまだ決まっていません。「結果を見て、だれが、何を決めるのか」「いま困っていること」を聞いてください。"
      "データがあれば、列の内容から、できることの例を2〜3個示して選んでもらいます。"),
@@ -92,6 +112,8 @@ ADVICE = [
      "今のデータでできるのは、タイプ分け（goal=group）か、変わったデータ探し（goal=anomaly）です。"),
     ({"goal": ["text"], "kind": ["free"]}, "自由な文章の翻訳・要約・対話は、このスキルの対象外です。学習済みの大きなモデル（対話AIなど）が必要です。"),
     ({"goal": ["text"], "pairs": ["few"]}, "例が少なすぎて学習できません。規則を書き出し、置き換えのプログラムにするほうが確実です。"),
+    ({"goal": ["understand"], "look": [UNSURE]}, "調べたいことを、もう少し具体的に聞いてください。「その数字を見て何を決めるのか」「比べたい相手はあるか」"
+     "「日付の順に並ぶデータか」の3つです。データがあれば、先に profile_data.py で列を見て、例を示して選んでもらいます。"),
     ({"goal": ["optimize"], "decide": [UNSURE]}, "決めたいことを、もう少し具体的に聞いてください。「何を決めるのか」「良し悪しを測る数字は何か」「守る制約は何か」の3つです。"),
 ]
 # 始める前に確かめること
@@ -101,6 +123,7 @@ CHECKS = {
     "group": "分けたあと、グループごとに何を変えるのか。分け方に使いたくない項目（IDや結果の列）はどれか",
     "anomaly": "見つかった候補を、だれがどう確かめるのか",
     "summarize": "数値の項目が中心か（文字の項目が中心だと向かない）",
+    "understand": "データの集め方に偏りがないか（答えた人だけ、特定の時期だけなど）。どの列を、どの単位で見るか",
     "optimize": "目的（増やす・減らす数字）と制約の数字がそろっているか。なければ、推測せずに聞く",
     "text": "規則をはっきり書ける変換なら、置き換えのプログラムのほうが確実。ほかの書き方が混ざる予定はあるか",
 }
@@ -165,11 +188,16 @@ def rank(specs: list[dict], answers: dict, rows: int | None = None) -> tuple[lis
     return sorted(chosen, key=lambda item: -item[0]), dropped
 
 
+def goals_of(name: str, when: dict) -> list[str]:
+    """その質問をする goal。条件に goal がないのは、最初の質問と、understand の細かい質問。"""
+    return when.get("goal") or (list(GOALS) if name == "goal" else ["understand"])
+
+
 def options_of(key: str, answers: dict) -> dict:
     """その項目で使える答え。goal によって選択肢が変わる項目（labels）にも対応する。"""
     found = {}
     for name, when, _, options in QUESTIONS:
-        if name == key and (not answers.get("goal") or "goal" not in when or answers["goal"] in when["goal"]):
+        if name == key and (not answers.get("goal") or answers["goal"] in goals_of(name, when)):
             found.update(options)
     return found or FACTS.get(key, {})
 
@@ -183,7 +211,7 @@ def read_answers(items: list[str]) -> tuple[dict, int | None]:
             rows = int(value.replace(",", ""))
             value = size_of(rows)
         if not separator or not options:
-            names = dict.fromkeys([q[0] for q in QUESTIONS if not answers.get("goal") or matches({"goal": q[1].get("goal", [answers["goal"]])}, answers)])
+            names = dict.fromkeys([q[0] for q in QUESTIONS if not answers.get("goal") or answers["goal"] in goals_of(q[0], q[1])])
             raise SystemExit(f"エラー: '{item}' は使えません。項目=答え の形で、項目は {', '.join(dict.fromkeys([*names, *FACTS]))} から選んでください。")
         if value != UNSURE and value not in options:
             raise SystemExit(f"エラー: {key} の答えは {', '.join([*options, UNSURE])} から選んでください。")
@@ -277,6 +305,8 @@ def facts_from(given: argparse.Namespace, answers: dict) -> tuple[dict, int, lis
         facts["wide"] = "yes" if array.ndim > 1 and array[0].size > 12 else "no"
         if goal in ("predict", "group", "anomaly", "summarize"):
             facts["types"] = "number"
+        if goal == "anomaly" and array.ndim > 1:
+            facts["find"] = "row"
         return facts, rows, notes
     if target and target not in df:
         ds.fail(f"列 '{target}' がありません。列: {', '.join(map(str, df.columns))}")
@@ -298,6 +328,8 @@ def facts_from(given: argparse.Namespace, answers: dict) -> tuple[dict, int, lis
         notes.append(f"予測したい列はどれかを聞き、--target で渡してください。列: {', '.join(map(str, df.columns[:20]))}{' など' if df.shape[1] > 20 else ''}")
     times = [name for name in others if looks_like_time(others[name])]
     numeric_target = target and pd.api.types.is_numeric_dtype(df[target])
+    if goal == "anomaly" and not times:
+        facts["find"] = "row"
     if goal == "forecast":
         if not times:
             notes.append("日時の列が見つかりません。いつの値かを表す列があるかを聞いてください。")
@@ -365,6 +397,10 @@ def show(answers: dict, rows: int | None, found: dict, notes: list[str]) -> None
     vague = [key for key, value in answers.items() if value == UNSURE]
     if vague:
         print(f"未確定: {', '.join(vague)}。分かると推薦が変わることがある、と伝える")
+    if answers["goal"] in FIRST:
+        print("下調べに使える手法:", FIRST[answers["goal"]])
+    if spec["input"] is None:
+        print(f"進め方: 診断と変換はせず、D/references/{spec['id']}/REFERENCE.md を読んで実行する")
     print("始める前に確かめること:", CHECKS[answers["goal"]])
 
 

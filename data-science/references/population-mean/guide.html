@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>母集団平均の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>母集団平均</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>母集団平均は、対象の全てから求めた本当の平均</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">母集団平均は、知りたい対象の全員・全件の値を足し、件数で割った値です。社員全員の残業時間の平均や、全店舗の売上の平均がこれにあたります。</p>
+    <p>ふつう、対象の全てを調べることはできません。その場合は一部を抜き出し、<a href="../sample-mean/guide.html">標本平均</a>で母集団平均を推定します。母集団平均は、推定が目指す「正解」です。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#know">データの特徴をつかむ</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li aria-current="step"><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>社員全員や全店舗のように、対象の全てのデータがあるとき</li>
+        <li>抜き取り調査で、何件調べれば足りるかを決めたいとき</li>
+        <li>標本から推定する「本当の値」が何かを、はっきりさせたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>一部を抜き出したデータしかない場合（<a href="../sample-mean/guide.html">標本平均</a>）</li>
+        <li>一部の大きな値に引っ張られるデータの「ふつうの値」（中央値も見る）</li>
+      </ul></div>
+    </div>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>全体の平均の計算、抜き取り調査に必要な件数の計算</td></tr>
+        <tr><td>入れるもの</td><td>対象の全てを含む、数値の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>全件（2件以上）</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。足して割るだけ</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/whole.jpg" src="assets/whole.mp4" aria-label="全社員の残業時間をならして平均を求め、抜き取る人数と外れ方の関係を示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 知りたい対象の全てを、母集団という</button></li>
+        <li><button type="button" data-t="5.0">2. 全員の値をならした高さが、母集団平均</button></li>
+        <li><button type="button" data-t="13.0">3. 全員は調べられないとき、一部を抜き出す</button></li>
+        <li><button type="button" data-t="18.5">4. 調べる人数で、外れ方が決まる</button></li>
+      </ol>
+    </figure>
+    <p>母集団とは、知りたい対象の全てのことです。何が母集団かは、問いによって変わります。「この会社の社員」なら全社員、「日本の会社員」なら、全社員のデータも一部にすぎません。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>母集団平均の式</h4>
+    <p>記号は μ（ミュー）を使います。<i>N</i> は母集団の件数です。</p>
+    <div class="formula"><math display="block"><mi>μ</mi><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>N</mi></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msub><mrow><mi>x</mi></mrow><mrow><mi>i</mi></mrow></msub></math></div>
+    <h4>計算例</h4>
+    <p>5店舗しかない会社の、店ごとの売上が 80、90、100、110、220万円なら、母集団平均は 600 ÷ 5 = 120万円です。中央値（並べた真ん中）は100万円で、1店の大きな売上が平均を上げていると分かります。</p>
+    <h4>抜き取りに必要な件数</h4>
+    <p>許せる誤差を <i>E</i>、標準偏差を σ とすると、母集団が十分大きいときの件数は次の式です。95%の確率で、誤差がこの範囲に収まります。</p>
+    <div class="formula"><math display="block"><mi>n</mi><mo>=</mo><msup><mrow><mrow><mo>(</mo><mfrac><mrow><mrow><mn>1.96</mn><mo>×</mo><mi>σ</mi></mrow></mrow><mrow><mi>E</mi></mrow></mfrac><mo>)</mo></mrow></mrow><mrow><mn>2</mn></mrow></msup></math></div>
+    <p>標準偏差が10時間で、誤差を±2時間にしたいなら、(1.96 × 10 ÷ 2)² = 約96件です。母集団が400人なら、全体が小さい分だけ減り、78件で足ります。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>対象に漏れがないか</h4>
+    <p>休職中の人や閉店した店を除くかどうかで、値は変わります。計算より先に、何を含めるかを決めます。</p>
+    <h4>一部の大きな値</h4>
+    <p>平均は、極端な値に引っ張られます。中央値も並べて、離れていないかを見ます。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>推定の誤差がない。</b> 全てを数えているので、95%の幅を付ける必要がない。</li>
+      <li><b>合計に戻せる。</b> 平均に件数を掛けると合計になり、予算の計算などにそのまま使える。</li>
+      <li><b>誰にでも伝わる。</b> 説明が要らないほど、よく知られている。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>社員・店舗・会員など、全員分がそろう名簿の表</td><td>漏れがなければ、そのまま本当の平均になる</td></tr>
+        <tr><td>システムに自動で残る、全ての取引の記録</td><td>抜き取りの偏りを心配しなくてよい</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>全体の実績を報告する</td><td>起きたことの集計なので、推定が要らない</td></tr>
+        <tr><td>抜き取り調査を計画する</td><td>過去の全数データから、必要な件数を計算できる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>全部を調べる手間がかかる。</b> 対象が多いと、時間も費用も大きい。</li>
+      <li><b>極端な値に弱い。</b> 1件の大きな値で、ふつうの値からずれる。</li>
+      <li><b>ばらつきは分からない。</b> 平均が同じでも、中身は大きく違うことがある。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>一部を抜き出したデータ</td><td>その平均は標本平均であり、誤差がある</td></tr>
+        <tr><td>所得のように、右に長く伸びるデータ</td><td>少数の大きな値で、大半の人より高い平均になる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>来年の平均を知りたい</td><td>今年の全数データも、来年から見れば一部の情報でしかない</td></tr>
+        <tr><td>壊して調べる検査</td><td>全数を調べると、製品が残らない</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>人事</td><td>全社員の残業時間や有給取得日数の平均</td></tr>
+        <tr><td>小売</td><td>全店舗の売上の平均と、店ごとの差</td></tr>
+        <tr><td>調査の設計</td><td>来年の満足度調査を、何人に頼めばよいかの計算</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>全社員400人の、月の残業時間</td></tr>
+        <tr><td>分かること</td><td>平均21時間。±2時間の誤差でよければ、78人を調べれば足りること</td></tr>
+        <tr><td>使い方</td><td>翌月からは全員に聞かず、無作為に選んだ78人で推移を見る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>対象の全てのデータがある</td><td><b>母集団平均</b></td></tr>
+        <tr><td>一部のデータから、全体の平均を知りたい</td><td><a href="../sample-mean/guide.html">標本平均</a></td></tr>
+        <tr><td>ばらつきも知りたい（全数）</td><td><a href="../sample-variance/guide.html">標本分散</a></td></tr>
+        <tr><td>値の分布の形を見たい</td><td><a href="../kernel-density/guide.html">カーネル密度推定</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>平均と中央値が近い</td><td>平均を「ふつうの値」として伝えてよい</td></tr>
+        <tr><td>平均が中央値より大きく離れている</td><td>一部の値が平均を動かしている。中央値も並べて伝える</td></tr>
+        <tr><td>必要な件数が全体の半分を超える</td><td>抜き取る利点が小さい。全数を調べるか、許す誤差を広げる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>データが多ければ母集団、ではない。</b> 100万件あっても、アプリの利用者だけなら「全ての客」の一部です。</li>
+      <li><b>「平均的な人」がいるとは限らない。</b> 山が2つある分布では、平均の近くに誰もいないことがあります。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「全社員の残業時間の平均を出して」</li>
+      <li>「全店のデータがある。来年は何店を調べれば足りる？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 平均と、抜き取りに必要な件数
+python references/population-mean/scripts/analyze.py 全社員.csv --column 残業時間 --margin 1 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--margin 1</code></td><td>許せる誤差（列と同じ単位）。省略すると標準偏差の1割</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>母集団</td><td>知りたい対象の全て</td></tr>
+        <tr><td>標本</td><td>母集団から抜き出した一部</td></tr>
+        <tr><td>全数調査</td><td>母集団の全てを調べること</td></tr>
+        <tr><td>有限母集団の補正</td><td>母集団が小さいとき、必要な件数が減る分の調整</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

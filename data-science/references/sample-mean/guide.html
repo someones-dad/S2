@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>標本平均の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>標本平均</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>標本平均は、一部のデータから全体の平均を見積もる</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">標本平均は、抜き出した一部のデータの平均です。それ自体が目的ではなく、調べられない全体の平均（母集団平均）を見積もるために使います。</p>
+    <p>見積もりなので、必ず誤差があります。95%の幅（信頼区間）を付けると、どこまで信じてよいかが伝わります。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#know">データの特徴をつかむ</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li aria-current="step"><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>アンケートや抜き取り検査から、全体の平均を知りたいとき</li>
+        <li>2つの店や案の平均に、本当に差があるかを確かめたいとき</li>
+        <li>平均が、基準の値（内容量500gなど）と違うかを調べたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>全てのデータがある場合（<a href="../population-mean/guide.html">母集団平均</a>。幅は要らない）</li>
+        <li>答えてくれた人だけなど、選び方に偏りがあるデータ</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#evaluate">結果を評価する</a>」の段階（精度の平均に95%の幅を付け、差が偶然かを見る）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>全体の平均の推定、2つ以上のグループの平均の比較、基準の値との比較</td></tr>
+        <tr><td>入れるもの</td><td>無作為に選んだ対象の、数値の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低5件、推奨30件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。「平均は60点、95%の幅は56〜64点」と伝えられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/sampling.jpg" src="assets/sampling.mp4" aria-label="25人の平均から全体の平均を見積もり、件数とぶれの関係、95%の幅の意味を示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 一部の人の平均から、全体の平均を見積もる</button></li>
+        <li><button type="button" data-t="7.5">2. 件数を4倍にすると、ぶれは半分になる</button></li>
+        <li><button type="button" data-t="16.5">3. 平均には、95%の幅を付けて伝える</button></li>
+      </ol>
+    </figure>
+    <p>抜き出す人が変われば、標本平均も変わります。それでも、何度も繰り返せば、標本平均の平均は母集団平均に一致します。この性質を「偏りがない（不偏）」といいます。</p>
+    <p>もとの分布がどんな形でも、件数が増えると標本平均の散らばりは正規分布に近づきます。これが中心極限定理で、95%の幅を計算できる理由です。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>標本平均と標準誤差の式</h4>
+    <div class="formula"><math display="block"><mover><mi>x</mi><mo>¯</mo></mover><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>n</mi></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msub><mrow><mi>x</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>,</mo><mtext>　標準誤差</mtext><mo>=</mo><mfrac><mrow><mi>s</mi></mrow><mrow><msqrt><mi>n</mi></msqrt></mrow></mfrac></math></div>
+    <p><i>s</i> は、<a href="../unbiased-variance/guide.html">不偏分散</a>の平方根です。95%の幅は、平均 ± 約2 × 標準誤差です。件数が少ないときは、2の代わりに少し大きい数（t分布の値）を使います。</p>
+    <h4>計算例</h4>
+    <p>25人の満足度の平均が62点、標準偏差が20点なら、標準誤差は 20 ÷ √25 = 4点です。25人の場合の倍率は約2.06なので、95%の幅は 62 ± 8.3、つまり約54〜70点です。</p>
+    <p>100人に増やすと標準誤差は2点になり、幅は約58〜66点と半分になります。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>無作為に選ばれているか</h4>
+    <p>最も大事な点です。満足した人ばかりが答えたアンケートは、1万件集めても高めに出ます。件数を増やしても、偏りは消えません。</p>
+    <h4>件数</h4>
+    <p>幅を半分にするには、4倍の件数が要ります。必要な幅を先に決めてから、件数を決めます。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>少ない手間で全体が分かる。</b> 数十〜数百件でも、全体の平均を見積もれる。</li>
+      <li><b>誤差の大きさが分かる。</b> 95%の幅で、信頼できる程度を示せる。</li>
+      <li><b>もとの分布を問わない。</b> 件数があれば、左右非対称な分布でも使える。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>無作為に選んだアンケートや検査の結果</td><td>偏りなく全体を見積もれる</td></tr>
+        <tr><td>グループの列がある表</td><td>グループごとの平均と幅を並べて比べられる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>2つの案の平均に差があるかを確かめる</td><td>偶然で出る差かどうかを判定できる</td></tr>
+        <tr><td>モデルの精度を報告する</td><td>データごとの誤差の平均に、幅を付けられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>選び方の偏りは直せない。</b> 答えた人だけ、来店した人だけの平均になる。</li>
+      <li><b>極端な値に弱い。</b> 件数が少ないと、1件で大きく動く。</li>
+      <li><b>幅を狭めるのに件数が要る。</b> 幅を1/10にするには100倍の件数が必要。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数件しかないデータ</td><td>幅が広すぎて、判断に使えない</td></tr>
+        <tr><td>めったにない大きな値が混ざるデータ</td><td>その値が入るかどうかで、平均が大きく変わる</td></tr>
+        <tr><td>続けて測った時系列</td><td>隣どうしが似ているため、実際より幅が狭く出る</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>一人ひとりの値を予測する</td><td>95%の幅は平均の幅で、個人の値の幅ではない</td></tr>
+        <tr><td>差の原因を示す</td><td>差があることは分かっても、理由は分からない</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>調査</td><td>アンケートの満足度を、誤差の幅を付けて報告する</td></tr>
+        <tr><td>製造</td><td>抜き取った製品の平均重量が、表示の重さと違わないか</td></tr>
+        <tr><td>Web</td><td>2つの画面で、購入額の平均に差があるか</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>2店舗で無作為に選んだ、各100人の満足度</td></tr>
+        <tr><td>分かること</td><td>店ごとの平均と95%の幅、差が偶然で説明できるか</td></tr>
+        <tr><td>使い方</td><td>差があると言えるときだけ、良い店のやり方を調べに行く</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>一部のデータから、全体の平均を知りたい</td><td><b>標本平均</b></td></tr>
+        <tr><td>全てのデータがある</td><td><a href="../population-mean/guide.html">母集団平均</a></td></tr>
+        <tr><td>平均ではなく、ばらつきの差を知りたい</td><td><a href="../unbiased-variance/guide.html">不偏分散</a></td></tr>
+        <tr><td>分布の形の違いまで比べたい</td><td><a href="../kl-divergence/guide.html">KL情報量</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>95%の幅が狭い</td><td>見積もりは安定している</td></tr>
+        <tr><td>幅の中に基準の値がある</td><td>基準と違うとは言えない。差がない証明ではない</td></tr>
+        <tr><td>グループの幅が重ならない</td><td>差がある見込みが高い</td></tr>
+        <tr><td>p値が0.05未満</td><td>差がないとすると、めったに出ない結果。差があると考える</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>「95%の確率で、この幅に入る」とは少し違う。</b> 同じ調べ方を繰り返すと、100回のうち約95回は幅の中に本当の平均が入る、という意味です。</li>
+      <li><b>p値は、差の大きさではない。</b> 件数が多いと、意味のないほど小さな差でも小さなp値になります。平均の差そのものを見ます。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「アンケートの満足度の平均を、誤差の幅を付けて出して」</li>
+      <li>「2つの店で客単価に差があるか調べて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 全体の平均の推定
+python references/sample-mean/scripts/analyze.py survey.csv --column 満足度 --out results
+
+# グループごとの比較
+python references/sample-mean/scripts/analyze.py survey.csv --column 満足度 --by 店舗 --out results
+
+# 基準の値との比較
+python references/sample-mean/scripts/analyze.py weights.csv --column 重さ --against 500 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--by 列</code></td><td>グループごとの平均と幅を並べ、差を調べる</td></tr>
+        <tr><td><code>--against 値</code></td><td>基準の値と違うと言えるかを調べる</td></tr>
+        <tr><td><code>--total 件数</code></td><td>母集団の件数。分かれば幅が正確になる</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>標準誤差</td><td>標本平均のぶれの大きさ。標準偏差 ÷ √件数</td></tr>
+        <tr><td>信頼区間</td><td>推定に付ける幅。ここでは95%を使う</td></tr>
+        <tr><td>中心極限定理</td><td>件数が増えると、平均の散らばりが正規分布に近づく性質</td></tr>
+        <tr><td>p値</td><td>差がないと仮定したとき、これ以上の差が偶然で出る確率</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

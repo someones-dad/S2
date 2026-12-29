@@ -25,6 +25,21 @@
     <p class="lead">解析手法は、決まった形の数値しか受け取れません。データ変換では、表・時系列・画像などの入力を、選んだ手法が求める次元、ベクトルの長さ、型に合わせます。</p>
     <p>動画に音声はありません。下のボタンで場面を選べます。</p>
 
+    <!-- when: scripts/build_index.py が作る -->
+    <h2 id="when">どんなときに使うか</h2>
+    <p>データ分析の流れでは、「<a href="../../index.html#prepare">前処理をする</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li aria-current="step"><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>予測・グループ分けなどの手法に、表を渡す前（必ず行う）</li>
+        <li>欠損や文字の列、単位の違う列が混ざっているとき</li>
+        <li>時系列や画像、長さの違うベクトルを表の形に直したいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>平均や分布を調べるだけの場合（元の表をそのまま使う）</li>
+      </ul></div>
+    </div>
+    <!-- /when -->
     <h2 id="shape">「形」と「次元」とは</h2>
     <p>データの形は、並んでいる方向の数（次元）と、それぞれの長さで表します。先頭は、いつも件数です。</p>
     <div class="scroll"><table>

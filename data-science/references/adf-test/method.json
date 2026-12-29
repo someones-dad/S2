@@ -1,0 +1,30 @@
+{
+  "id": "adf-test",
+  "name": "ADF検定（単位根検定）",
+  "summary": "時系列の水準が落ち着いているか、ふらふらと動き続けるかを調べる検定。予測の前に、差を取る回数を決める。",
+  "tasks": [
+    "describe"
+  ],
+  "requires_target": false,
+  "min_rows": 30,
+  "recommended_rows": 100,
+  "when": [
+    "ARIMAなどの前に、差を取るべきか決めたいとき",
+    "2つの時系列の相関が、見かけだけでないか心配なとき",
+    "株価のように、元の水準へ戻らない動きかを確かめたいとき"
+  ],
+  "good_for": [
+    "ARIMAなどの前に、差を取るべきか決めたいとき",
+    "2つの時系列の相関が、見かけだけでないか心配なとき"
+  ],
+  "not_for": [
+    "周期があるかを調べたい場合（autocorrelation）",
+    "途中で状況が一度だけ変わった系列（先に changefinder）"
+  ],
+  "fit": {
+    "goal=understand": "+0",
+    "look=time": "+0",
+    "time=stable": "+6 水準が落ち着いているかを、検定で確かめられる"
+  },
+  "input": null
+}

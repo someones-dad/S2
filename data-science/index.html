@@ -4,197 +4,396 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>データサイエンス 解説一覧</title>
+<title>データ分析の流れと手法の解説</title>
 <link rel="stylesheet" href="assets/guide.css">
 </head>
 <body>
+<div class="page">
+  <nav aria-label="目次">
+    <b>データ分析の流れ</b>
+    <a href="#flow">全体の流れ</a>
+    <a href="#know">1. データの特徴をつかむ</a>
+    <a href="#shape">2. 分布の形をとらえる</a>
+    <a href="#prepare">3. 前処理をする</a>
+    <a href="#feature">4. 特徴量を作る・選ぶ</a>
+    <a href="#model">5. モデルを作る</a>
+    <a href="#evaluate">6. 結果を評価する</a>
+    <a href="#decide">7. 決め方に生かす</a>
+    <a href="#start">目的から選ぶ</a>
+  </nav>
   <main class="index">
-    <h1>データサイエンス 解説一覧</h1>
-    <p class="lead">手法の仕組みを、動画と文章で説明しています。見たい項目を選んでください。</p>
-    <h2>数値の予測・分類</h2>
-    <a class="entry" href="references/decision-tree/guide.html">
-      <img src="references/decision-tree/assets/grow.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>決定木</h3>
-        <p>「はい・いいえ」の質問を重ねて予測する手法。判断のルールを、そのまま文章や図で示せる。</p>
-        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
-        <p><b>向くデータ</b>: 判断のルールを人が読み、現場で使いたい場合、条件の組み合わせで結果が変わるデータ</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/lasso/guide.html">
-      <img src="references/lasso/assets/zero.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>ラッソ回帰（L1正則化）</h3>
-        <p>役に立たない変数の係数をちょうど0にする線形回帰。予測しながら、使う変数を自動で絞り込む。</p>
-        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
-        <p><b>向くデータ</b>: 変数が多く、効くものは一部だけと思われるデータ、測る項目や入力欄を減らしたい場合</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/lightgbm/guide.html">
-      <img src="references/lightgbm/assets/boosting.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>LightGBM（勾配ブースティング決定木）</h3>
-        <p>小さな決定木を順に足し、前の誤差を直していく予測手法。表データの回帰・分類の第一候補。</p>
-        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
-        <p><b>向くデータ</b>: 数値とカテゴリが混ざった表データ、欠損があるデータ、非線形な関係や変数の組み合わせ、効いている変数を知りたい場合</p>
-        <p class="count">動画4本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/linear/guide.html">
-      <img src="references/linear/assets/fit.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>線形モデル（線形回帰・ロジスティック回帰）</h3>
-        <p>各変数に重みを掛けて足し合わせる予測手法。係数で関係を説明でき、少量のデータでも安定しやすい。</p>
-        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
-        <p><b>向くデータ</b>: 数十〜数百件の少量データ、係数で関係を説明したい場合、他の手法と比べる基準がほしい場合</p>
-        <p class="count">動画3本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/random-forest/guide.html">
-      <img src="references/random-forest/assets/forest.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>ランダムフォレスト</h3>
-        <p>少しずつ違う決定木を数百本作り、平均や多数決で予測する手法。細かい調整なしで安定した精度が出やすい。</p>
-        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
-        <p><b>向くデータ</b>: 数百〜数万件の表データ、調整に手間をかけず、安定した予測がほしい場合、外れ値やノイズがあるデータ</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/ridge/guide.html">
-      <img src="references/ridge/assets/shrink.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>リッジ回帰（L2正則化）</h3>
-        <p>係数の2乗に罰を与え、係数の暴れを抑える線形回帰。似た変数が多くても、全ての変数を残したまま安定して予測する。</p>
-        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
-        <p><b>向くデータ</b>: 似た動きの変数が多いデータ、件数に比べて変数が多いデータ、変数を削らずに係数を安定させたい場合</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <h2>時系列の予測</h2>
-    <a class="entry" href="references/arima/guide.html">
-      <img src="references/arima/assets/steps.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>ARIMA（時系列予測）</h3>
-        <p>直前の値との差を取って動きを落ち着かせ、過去の値と過去の予測の外れから、この先を予測する手法。周期は扱わない。</p>
-        <p><b>できること</b>: 時系列のこの先の予測</p>
-        <p><b>向くデータ</b>: 曜日や季節の周期がない時系列、直近の動きがしばらく尾を引くデータ</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/holt-winters/guide.html">
-      <img src="references/holt-winters/assets/parts.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>Holt-Winters法（時系列予測）</h3>
-        <p>過去の動きを「水準・傾向・周期」に分け、新しい値ほど重く見て、この先を何時点もまとめて予測する手法。</p>
-        <p><b>できること</b>: 時系列のこの先の予測</p>
-        <p><b>向くデータ</b>: 1行＝1時点の時系列（日・週・月ごとの売上や来客数など）、曜日や季節の周期がはっきりしたデータ、予測したい値の履歴しかない場合</p>
-        <p class="count">動画3本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/sarima/guide.html">
-      <img src="references/sarima/assets/seasonal.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>SARIMA（季節ARIMA）</h3>
-        <p>ARIMAに「1周期前との関係」を加え、曜日や季節の周期がある時系列のこの先を予測する手法。</p>
-        <p><b>できること</b>: 時系列のこの先の予測</p>
-        <p><b>向くデータ</b>: 曜日や季節の周期があり、直近の動きも尾を引く時系列、式の形で説明や検定をしたい場合</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <h2>グループ分け・要約・異常の発見</h2>
-    <a class="entry" href="references/hdbscan/guide.html">
-      <img src="references/hdbscan/assets/density.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>HDBSCAN（密度によるグループ分け）</h3>
-        <p>点が密集している場所をグループとみなす手法。グループの数を決めなくてよく、どこにも属さない外れ値も分けられる。</p>
-        <p><b>できること</b>: 似たものどうしのグループ分け</p>
-        <p><b>向くデータ</b>: 細長い形や、大きさの違うグループ、外れ値が混ざったデータ、グループの数が見当もつかない場合</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/isolation-forest/guide.html">
-      <img src="references/isolation-forest/assets/isolate.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>Isolation Forest（異常検知）</h3>
-        <p>無作為に区切ったとき、少ない回数で孤立するデータを異常とみなす手法。正解がなくても使える。</p>
-        <p><b>できること</b>: 異常の候補探し</p>
-        <p><b>向くデータ</b>: 不正・故障・入力ミスの候補探し、変数が多く、異常の形が分からない場合</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/kmeans/guide.html">
-      <img src="references/kmeans/assets/steps.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>k-means（クラスタリング）</h3>
-        <p>似たデータどうしを、指定した数のグループに分ける手法。顧客の類型化などに使う。</p>
-        <p><b>できること</b>: 似たものどうしのグループ分け</p>
-        <p><b>向くデータ</b>: 顧客や商品の類型化、数値が中心のデータ</p>
-        <p class="count">動画3本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/pca/guide.html">
-      <img src="references/pca/assets/axis.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>主成分分析（PCA）</h3>
-        <p>多くの変数を、情報をなるべく失わずに少数の軸へまとめる手法。全体像の把握や可視化に使う。</p>
-        <p><b>できること</b>: 多くの変数の要約</p>
-        <p><b>向くデータ</b>: 互いに関連する数値の変数が多いデータ、2次元の図で全体像を見たい場合</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <h2>文字列の変換</h2>
-    <a class="entry" href="references/transformer/guide.html">
-      <img src="references/transformer/assets/overview.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>Transformer（Attention Is All You Need）</h3>
-        <p>文の中の関係のある言葉に注意を向けて読み、別の文字列に書き直す手法。対話AIの土台になった。</p>
-        <p><b>できること</b>: 文字列を、別の文字列に変換</p>
-        <p><b>向くデータ</b>: 入力と正しい出力の文字列が、数千組ある表、日付・品名・住所などの、書き方の統一や変換</p>
-        <p class="count">動画8本つきの解説を開く</p>
-      </div>
-    </a>
-    <h2>最適な決め方を求める</h2>
-    <a class="entry" href="references/dynamic-programming/guide.html">
-      <img src="references/dynamic-programming/assets/backward.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>動的計画法</h3>
-        <p>順に決めていく問題を小さな問題に分け、同じ計算を使い回して、最善の決め方をもれなく求める手法。</p>
-        <p><b>できること</b>: 順に決める問題の最適な決め方</p>
-        <p><b>向くデータ</b>: 発注計画、予算の配分、少数の仕事の順番（目安は18件まで）、途中の状態が限られ、運の要素もある問題</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/mcts/guide.html">
-      <img src="references/mcts/assets/search.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>モンテカルロ木探索（MCTS）</h3>
-        <p>最後まで試す計算を何度も繰り返し、有望な手を多く試しながら、良い決め方を探す手法。</p>
-        <p><b>できること</b>: 順に決める問題の最適な決め方</p>
-        <p><b>向くデータ</b>: 組み合わせが多すぎて、全ては調べられない順番決めや経路、動きを試せる（シミュレーションできる）ゲームや計画</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/optimization/guide.html">
-      <img src="references/optimization/assets/region.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>数理最適化（線形計画・整数計画）</h3>
-        <p>予算や人数などの制約を守りながら、利益や費用の合計が最も良くなる組み合わせを、計算で求める手法。</p>
-        <p><b>できること</b>: 制約の中での最適な組み合わせ</p>
-        <p><b>向くデータ</b>: 予算内での施策・商品の選択、生産量や配分、割り当て、シフト、制約と目的を、足し算の式で書ける問題</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <h2>共通の準備</h2>
-    <a class="entry" href="references/data-conversion/guide.html">
-      <img src="references/data-conversion/assets/table.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>データ変換</h3>
-        <p>表・時系列・画像などの入力を、各手法が受け取れる次元・長さ・型にそろえる方法。予測・グループ分けなどの手法で、最初に行う。</p>
-        <p class="count">動画3本つきの解説を開く</p>
-      </div>
-    </a>
+    <h1>データ分析の流れと、手法の解説</h1>
+    <p class="lead">データを手にしてから結果を仕事に生かすまでを、7つの段階に分けました。33の解説が、どの段階で、どんなときに使うものかをたどれます。</p>
+    <section id="flow">
+      <h2>全体の流れ</h2>
+      <figure class="movie">
+        <video controls muted playsinline preload="metadata" poster="assets/flow.jpg" src="assets/flow.mp4" aria-label="弁当屋の仕込みの数を例に、データの特徴をつかむところから決定までの7段階をたどる動画"></video>
+        <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 特徴: 平均とばらつきを見る</button></li>
+        <li><button type="button" data-t="7.0">2. 分布: どの値が、どれだけ出やすいか</button></li>
+        <li><button type="button" data-t="13.0">3. 前処理: 傾向と、曜日の波に分ける</button></li>
+        <li><button type="button" data-t="19.5">4. 特徴量: 手がかりの列を作る</button></li>
+        <li><button type="button" data-t="26.0">5. モデル: 規則を学ばせて、予測する</button></li>
+        <li><button type="button" data-t="31.5">6. 評価: 隠しておいた答えと比べる</button></li>
+        <li><button type="button" data-t="39.5">7. 決定: 予測を、行動に変える</button></li>
+      </ol>
+        <figcaption>弁当屋が仕込む数を決める例です。数値は人工データで実際に計算しました。音声はありません。</figcaption>
+      </figure>
+      <p>いつも7段階全てを通るわけではありません。たとえば「平均を知りたい」だけなら、1で終わります。評価の結果が悪ければ、前処理や特徴量に戻ってやり直します。</p>
+      <div class="scroll"><table><thead><tr><th>段階</th><th>答えを出す問い</th><th>使う手法</th></tr></thead><tbody><tr><td><a href="#know">1. データの特徴をつかむ</a></td><td>ふつうの値はどのくらいで、どれだけばらつき、極端な値はどれだけ出るか</td><td><a href="references/population-mean/guide.html">母集団平均</a>、<a href="references/sample-mean/guide.html">標本平均</a>、<a href="references/sample-variance/guide.html">標本分散</a>、<a href="references/unbiased-variance/guide.html">不偏分散</a>、<a href="references/kurtosis/guide.html">尖度</a></td></tr><tr><td><a href="#shape">2. 分布の形をとらえる</a></td><td>どの値がどれだけ出やすいか。知られている型の分布で表せるか</td><td><a href="references/density-estimation/guide.html">確率密度推定</a>、<a href="references/likelihood/guide.html">尤度</a>、<a href="references/maximum-likelihood/guide.html">最尤法</a>、<a href="references/kernel-density/guide.html">カーネル密度推定</a></td></tr><tr><td><a href="#prepare">3. 前処理をする</a></td><td>欠損・文字・単位の違いをどう直すか。時系列に周期や傾向はあるか</td><td><a href="references/data-conversion/guide.html">データ変換</a>、<a href="references/autocorrelation/guide.html">自己相関</a>、<a href="references/adf-test/guide.html">ADF検定</a>、<a href="references/stl/guide.html">STL分解</a></td></tr><tr><td><a href="#feature">4. 特徴量を作る・選ぶ</a></td><td>どの列が手がかりになるか。似た列や、要らない列はないか</td><td><a href="references/pca/guide.html">主成分分析</a></td></tr><tr><td><a href="#model">5. モデルを作る</a></td><td>知りたいのは、予測か、グループか、異常か、変化か</td><td><a href="references/linear/guide.html">線形モデル</a>、<a href="references/ridge/guide.html">リッジ回帰</a>、<a href="references/lasso/guide.html">ラッソ回帰</a>、<a href="references/decision-tree/guide.html">決定木</a>、<a href="references/random-forest/guide.html">ランダムフォレスト</a>、<a href="references/lightgbm/guide.html">LightGBM</a>、<a href="references/holt-winters/guide.html">Holt-Winters法</a>、<a href="references/arima/guide.html">ARIMA</a>、<a href="references/sarima/guide.html">SARIMA</a>、<a href="references/kmeans/guide.html">k-means</a>、<a href="references/hdbscan/guide.html">HDBSCAN</a>、<a href="references/isolation-forest/guide.html">Isolation Forest</a>、<a href="references/changefinder/guide.html">ChangeFinder</a>、<a href="references/transformer/guide.html">Transformer</a></td></tr><tr><td><a href="#evaluate">6. 結果を評価する</a></td><td>単純な方法に勝っているか。偶然ではないか。学習時と今で、データは同じか</td><td><a href="references/kl-divergence/guide.html">カルバック・ライブラー情報量</a>、<a href="references/density-ratio/guide.html">密度比推定</a></td></tr><tr><td><a href="#decide">7. 決め方に生かす</a></td><td>予測を受けて、何を、どれだけ、どの順にするか</td><td><a href="references/optimization/guide.html">数理最適化</a>、<a href="references/dynamic-programming/guide.html">動的計画法</a>、<a href="references/mcts/guide.html">モンテカルロ木探索</a></td></tr></tbody></table></div>
+    </section>
+    <section id="know">
+      <h2>1. データの特徴をつかむ</h2>
+      <p>平均とばらつきを数字にして、どんなデータかを知ります。手元のデータが全体なのか一部なのかで、使う式が変わります。</p>
+      <p class="ask"><b>ここで答えを出す問い</b>: ふつうの値はどのくらいで、どれだけばらつき、極端な値はどれだけ出るか</p>
+      <a class="entry" id="population-mean" href="references/population-mean/guide.html">
+        <img src="references/population-mean/assets/whole.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>母集団平均（全数の平均） <span class="kind">統計手法</span></h4>
+          <p>調べたい対象の全員・全件から求めた、本当の平均。抜き取りで調べるときに何件要るかも計算する。</p>
+          <ul><li>社員全員や全店舗のように、対象の全てのデータがあるとき</li><li>抜き取り調査で、何件調べれば足りるかを決めたいとき</li><li>標本から推定する「本当の値」が何かを、はっきりさせたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="sample-mean" href="references/sample-mean/guide.html">
+        <img src="references/sample-mean/assets/sampling.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>標本平均 <span class="kind">統計手法</span></h4>
+          <p>一部を抜き出したデータの平均。全体の平均を推定し、95%の幅を付けて、どこまで信じてよいかを示す。</p>
+          <ul><li>アンケートや抜き取り検査から、全体の平均を知りたいとき</li><li>2つの店や案の平均に、本当に差があるかを確かめたいとき</li><li>平均が、基準の値（内容量500gなど）と違うかを調べたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="sample-variance" href="references/sample-variance/guide.html">
+        <img src="references/sample-variance/assets/squares.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>標本分散 <span class="kind">統計手法</span></h4>
+          <p>手元のデータが、平均からどれだけ散らばっているかを表す数。平均との差を2乗し、件数nで割って平均する。</p>
+          <ul><li>手元のデータそのもののばらつきを、数字にしたいとき</li><li>担当者や曜日ごとに、安定しているかを比べたいとき</li><li>単位の違う列のばらつきを、変動係数で比べたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="unbiased-variance" href="references/unbiased-variance/guide.html">
+        <img src="references/unbiased-variance/assets/divide.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>不偏分散 <span class="kind">統計手法</span></h4>
+          <p>一部のデータから、全体のばらつきを推定する数。件数nの代わりにn−1で割り、小さめに出る偏りを直す。</p>
+          <ul><li>抜き取った製品から、全体のばらつきを見積もりたいとき</li><li>件数が少なく、nで割ると小さめに出てしまうとき</li><li>2つの機械や工程の、ばらつきの差を確かめたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="kurtosis" href="references/kurtosis/guide.html">
+        <img src="references/kurtosis/assets/tails.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>尖度 <span class="kind">統計手法</span></h4>
+          <p>極端な値がどれだけ出やすいか（分布の裾の重さ）を表す数。正規分布を0として比べる。</p>
+          <ul><li>株価の変動のように、めったにない大きな値が心配なとき</li><li>正規分布を前提にした計算を、使ってよいか確かめたいとき</li><li>ばらつきは同じでも、外れ方の違う2つのデータを比べたいとき</li></ul>
+        </div>
+      </a>
+    </section>
+    <section id="shape">
+      <h2>2. 分布の形をとらえる</h2>
+      <p>値の出やすさを、曲線や式で表します。平均だけでは見えない山の数や裾の重さが分かり、「ある値を超える確率」も計算できます。</p>
+      <p class="ask"><b>ここで答えを出す問い</b>: どの値がどれだけ出やすいか。知られている型の分布で表せるか</p>
+      <a class="entry" id="density-estimation" href="references/density-estimation/guide.html">
+        <img src="references/density-estimation/assets/density.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>確率密度推定 <span class="kind">統計手法</span></h4>
+          <p>値ごとの出やすさを表す曲線（確率密度）を、データから求めること。ヒストグラム・分布の型・カーネル密度推定を比べて選ぶ。</p>
+          <ul><li>「1,000円〜3,000円の客は何%か」のような確率を知りたいとき</li><li>分布を式で表すか、曲線で表すかを、比べて決めたいとき</li><li>異常検知や在庫計画に使う「出やすさ」がほしいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="likelihood" href="references/likelihood/guide.html">
+        <img src="references/likelihood/assets/compare.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>尤度 <span class="kind">統計手法</span></h4>
+          <p>ある仮説が正しいとしたとき、手元のデータがどれだけ起きやすいかを表す数。仮説どうしの比較に使う。</p>
+          <ul><li>「購入率は5%か、8%か」のように、候補の値を比べたいとき</li><li>最尤法やロジスティック回帰が、何を最大にしているかを知りたいとき</li><li>確率の予測の良さを測るとき（logloss は対数尤度の符号を変えたもの）</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="maximum-likelihood" href="references/maximum-likelihood/guide.html">
+        <img src="references/maximum-likelihood/assets/climb.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>最尤法（最尤推定） <span class="kind">統計手法</span></h4>
+          <p>手元のデータが最も起きやすくなるように、分布の平均や広がりを決める方法。多くのモデルの学習の土台。</p>
+          <ul><li>待ち時間や寿命を、分布の式で表したいとき</li><li>まだ起きていない大きな値の確率を、式から見積もりたいとき</li><li>正規分布・ワイブル分布など、どの型が合うかを比べたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="kernel-density" href="references/kernel-density/guide.html">
+        <img src="references/kernel-density/assets/kernels.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>カーネル密度推定 <span class="kind">統計手法</span></h4>
+          <p>データの1点ごとに小さな山を置き、全部を足して分布の曲線を作る方法。分布の型を決めなくてよい。</p>
+          <ul><li>分布に山がいくつあるかを知りたいとき</li><li>ヒストグラムが、区切り方で違って見えて困るとき</li><li>いくつかのグループの分布の形を、重ねて比べたいとき</li></ul>
+        </div>
+      </a>
+      <h3>ほかの段階の手法も使えます</h3>
+      <ul>
+        <li><a href="references/kurtosis/guide.html">尖度</a>: 正規分布とみなしてよいか、裾の重さで確かめる</li>
+      </ul>
+    </section>
+    <section id="prepare">
+      <h2>3. 前処理をする</h2>
+      <p>モデルが受け取れる形にそろえます。時系列では、周期・傾向・水準の動きを先に調べ、必要なら取り除きます。</p>
+      <p class="ask"><b>ここで答えを出す問い</b>: 欠損・文字・単位の違いをどう直すか。時系列に周期や傾向はあるか</p>
+      <a class="entry" id="data-conversion" href="references/data-conversion/guide.html">
+        <img src="references/data-conversion/assets/table.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>データ変換 <span class="kind">前処理</span></h4>
+          <p>表・時系列・画像などの入力を、各手法が受け取れる次元・長さ・型にそろえる方法。</p>
+          <ul><li>予測・グループ分けなどの手法に、表を渡す前（必ず行う）</li><li>欠損や文字の列、単位の違う列が混ざっているとき</li><li>時系列や画像、長さの違うベクトルを表の形に直したいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="autocorrelation" href="references/autocorrelation/guide.html">
+        <img src="references/autocorrelation/assets/shift.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>自己相関 <span class="kind">統計手法</span></h4>
+          <p>時系列が、何時点前の自分とどれだけ似ているかを表す数。周期や、過去の値が効く長さが分かる。</p>
+          <ul><li>曜日や季節の周期があるか、確かめたいとき</li><li>「何日前の値」を予測に使えばよいかを決めたいとき</li><li>予測の外れに、取り残した規則がないかを調べるとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="adf-test" href="references/adf-test/guide.html">
+        <img src="references/adf-test/assets/roots.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>ADF検定（単位根検定） <span class="kind">統計手法</span></h4>
+          <p>時系列の水準が落ち着いているか、ふらふらと動き続けるかを調べる検定。予測の前に、差を取る回数を決める。</p>
+          <ul><li>ARIMAなどの前に、差を取るべきか決めたいとき</li><li>2つの時系列の相関が、見かけだけでないか心配なとき</li><li>株価のように、元の水準へ戻らない動きかを確かめたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="stl" href="references/stl/guide.html">
+        <img src="references/stl/assets/split.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>STL分解 <span class="kind">統計手法</span></h4>
+          <p>時系列を、傾向・季節・残りの3つに分ける方法。季節の影響を除いた、本当の増減が見える。</p>
+          <ul><li>季節や曜日の影響を除いて、伸びているかを見たいとき</li><li>ふだんと違う日を、曜日の差を考えたうえで見つけたいとき</li><li>予測や変化点検知の前に、周期を取り除きたいとき</li></ul>
+        </div>
+      </a>
+      <h3>ほかの段階の手法も使えます</h3>
+      <ul>
+        <li><a href="references/kernel-density/guide.html">カーネル密度推定</a>: 山が2つあるなど、分けて扱うべき集団が混ざっていないかを見る</li>
+      </ul>
+    </section>
+    <section id="feature">
+      <h2>4. 特徴量を作る・選ぶ</h2>
+      <p>予測や分類の手がかりになる列を、作ったり、まとめたり、絞ったりします。モデルの種類を変えるより効くことも、よくあります。</p>
+      <p class="ask"><b>ここで答えを出す問い</b>: どの列が手がかりになるか。似た列や、要らない列はないか</p>
+      <a class="entry" id="pca" href="references/pca/guide.html">
+        <img src="references/pca/assets/axis.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>主成分分析（PCA） <span class="kind">統計手法</span></h4>
+          <p>多くの変数を、情報をなるべく失わずに少数の軸へまとめる手法。全体像の把握や可視化に使う。</p>
+          <ul><li>項目が多く、全体像を1枚の図で見たいとき</li><li>似た質問やセンサーを、少ない指標にまとめたいとき</li><li>グループ分けの前に、列の数を減らしたいとき</li></ul>
+        </div>
+      </a>
+      <h3>ほかの段階の手法も使えます</h3>
+      <ul>
+        <li><a href="references/lasso/guide.html">ラッソ回帰（L1正則化）</a>: 予測に効く列だけを、元のまま残す</li>
+        <li><a href="references/autocorrelation/guide.html">自己相関</a>: 「何時点前の値」を特徴量にするとよいかを調べる</li>
+        <li><a href="references/stl/guide.html">STL分解</a>: 季節を除いた値や、傾向を特徴量にする</li>
+        <li><a href="references/kl-divergence/guide.html">カルバック・ライブラー情報量（KL情報量）</a>: 2つのクラスで分布が違う列を見つけ、手がかりの候補にする</li>
+      </ul>
+    </section>
+    <section id="model">
+      <h2>5. モデルを作る</h2>
+      <p>目的に合う手法で、データから規則を学ばせます。まず単純な手法を試し、足りないときに複雑な手法へ進みます。</p>
+      <p class="ask"><b>ここで答えを出す問い</b>: 知りたいのは、予測か、グループか、異常か、変化か</p>
+      <h3>数値の予測・分類</h3>
+      <a class="entry" id="linear" href="references/linear/guide.html">
+        <img src="references/linear/assets/fit.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>線形モデル（線形回帰・ロジスティック回帰） <span class="kind">統計手法・機械学習</span></h4>
+          <p>各変数に重みを掛けて足し合わせる予測手法。係数で関係を説明でき、少量のデータでも安定しやすい。</p>
+          <ul><li>データが数十〜数百件しかないとき</li><li>「1増えると、いくら増える」と数字で説明したいとき</li><li>ほかの手法と比べる基準がほしいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="ridge" href="references/ridge/guide.html">
+        <img src="references/ridge/assets/shrink.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>リッジ回帰（L2正則化） <span class="kind">機械学習</span></h4>
+          <p>係数の2乗に罰を与え、係数の暴れを抑える線形回帰。似た変数が多くても、全ての変数を残したまま安定して予測する。</p>
+          <ul><li>似た動きの項目が多く、係数が暴れるとき</li><li>件数のわりに項目が多いとき</li><li>項目を減らさずに、式の形で説明したいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="lasso" href="references/lasso/guide.html">
+        <img src="references/lasso/assets/zero.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>ラッソ回帰（L1正則化） <span class="kind">機械学習</span></h4>
+          <p>役に立たない変数の係数をちょうど0にする線形回帰。予測しながら、使う変数を自動で絞り込む。</p>
+          <ul><li>項目が多すぎて、効くものだけに絞りたいとき</li><li>測る項目やアンケートの質問を減らしたいとき</li><li>少ない項目で、式の形で説明したいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="decision-tree" href="references/decision-tree/guide.html">
+        <img src="references/decision-tree/assets/grow.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>決定木 <span class="kind">機械学習</span></h4>
+          <p>「はい・いいえ」の質問を重ねて予測する手法。判断のルールを、そのまま文章や図で示せる。</p>
+          <ul><li>現場の人が読んで使える、判断のルールがほしいとき</li><li>「AかつBのとき」のような、条件の組み合わせを知りたいとき</li><li>予測の理由を、図で1件ずつたどりたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="random-forest" href="references/random-forest/guide.html">
+        <img src="references/random-forest/assets/forest.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>ランダムフォレスト <span class="kind">機械学習</span></h4>
+          <p>少しずつ違う決定木を数百本作り、平均や多数決で予測する手法。細かい調整なしで安定した精度が出やすい。</p>
+          <ul><li>細かい調整をせずに、安定した予測がほしいとき</li><li>数百〜数万件の表で、外れ値も混ざっているとき</li><li>効いている項目の見当をつけたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="lightgbm" href="references/lightgbm/guide.html">
+        <img src="references/lightgbm/assets/boosting.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>LightGBM（勾配ブースティング決定木） <span class="kind">機械学習</span></h4>
+          <p>小さな決定木を順に足し、前の誤差を直していく予測手法。表データの回帰・分類の第一候補。</p>
+          <ul><li>表のデータから、できるだけ当たる予測をしたいとき</li><li>数字とカテゴリが混ざり、欠損もあるとき</li><li>どの項目が効いているかも知りたいとき</li></ul>
+        </div>
+      </a>
+      <h3>時系列の予測</h3>
+      <a class="entry" id="holt-winters" href="references/holt-winters/guide.html">
+        <img src="references/holt-winters/assets/parts.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>Holt-Winters法（時系列予測） <span class="kind">統計手法</span></h4>
+          <p>過去の動きを「水準・傾向・周期」に分け、新しい値ほど重く見て、この先を何時点もまとめて予測する手法。</p>
+          <ul><li>曜日や季節の波がある売上・来客数の、この先を知りたいとき</li><li>予測したい数字の履歴しか、手元にないとき</li><li>「水準・傾向・周期」に分けて、分かりやすく説明したいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="arima" href="references/arima/guide.html">
+        <img src="references/arima/assets/steps.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>ARIMA（時系列予測） <span class="kind">統計手法</span></h4>
+          <p>直前の値との差を取って動きを落ち着かせ、過去の値と過去の予測の外れから、この先を予測する手法。周期は扱わない。</p>
+          <ul><li>曜日や季節の周期がない数字の、少し先を知りたいとき</li><li>直近の上がり下がりが、しばらく尾を引くとき</li><li>予測の根拠を、式と検定で示したいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="sarima" href="references/sarima/guide.html">
+        <img src="references/sarima/assets/seasonal.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>SARIMA（季節ARIMA） <span class="kind">統計手法</span></h4>
+          <p>ARIMAに「1周期前との関係」を加え、曜日や季節の周期がある時系列のこの先を予測する手法。</p>
+          <ul><li>曜日や季節の周期があり、直近の動きも尾を引くとき</li><li>周期のある予測の根拠を、式と検定で示したいとき</li><li>Holt-Winters法の予測と比べたいとき</li></ul>
+        </div>
+      </a>
+      <h3>グループ分け</h3>
+      <a class="entry" id="kmeans" href="references/kmeans/guide.html">
+        <img src="references/kmeans/assets/steps.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>k-means（クラスタリング） <span class="kind">機械学習</span></h4>
+          <p>似たデータどうしを、指定した数のグループに分ける手法。顧客の類型化などに使う。</p>
+          <ul><li>顧客や商品を、いくつかのタイプに分けたいとき</li><li>全員を、必ずどこかのグループに入れたいとき</li><li>グループの数が、だいたい決まっているとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="hdbscan" href="references/hdbscan/guide.html">
+        <img src="references/hdbscan/assets/density.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>HDBSCAN（密度によるグループ分け） <span class="kind">機械学習</span></h4>
+          <p>点が密集している場所をグループとみなす手法。グループの数を決めなくてよく、どこにも属さない外れ値も分けられる。</p>
+          <ul><li>グループがいくつあるか、見当がつかないとき</li><li>どこにも属さない、変わったデータも分けておきたいとき</li><li>グループの形や大きさが、ばらばらだと思われるとき</li></ul>
+        </div>
+      </a>
+      <h3>異常・変化の発見</h3>
+      <a class="entry" id="isolation-forest" href="references/isolation-forest/guide.html">
+        <img src="references/isolation-forest/assets/isolate.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>Isolation Forest（異常検知） <span class="kind">機械学習</span></h4>
+          <p>無作為に区切ったとき、少ない回数で孤立するデータを異常とみなす手法。正解がなくても使える。</p>
+          <ul><li>不正や故障の記録がなく、怪しいものを探したいとき</li><li>項目が多く、どこを見れば異常と分かるか決められないとき</li><li>入力ミスや、分析のじゃまになる外れ値を洗い出したいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="changefinder" href="references/changefinder/guide.html">
+        <img src="references/changefinder/assets/detect.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>ChangeFinder（変化点検知） <span class="kind">機械学習</span></h4>
+          <p>時系列を順に学びながら、動き方が変わった時点を見つける手法。一瞬の外れ値と、続く変化を区別する。</p>
+          <ul><li>設備やサービスの調子が、いつから変わったかを知りたいとき</li><li>新しい値が届くたびに、変化を見張りたいとき</li><li>一瞬の外れではなく、続く変化だけを拾いたいとき</li></ul>
+        </div>
+      </a>
+      <h3>文字列の変換</h3>
+      <a class="entry" id="transformer" href="references/transformer/guide.html">
+        <img src="references/transformer/assets/overview.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>Transformer（Attention Is All You Need） <span class="kind">機械学習</span></h4>
+          <p>文の中の関係のある言葉に注意を向けて読み、別の文字列に書き直す手法。対話AIの土台になった。</p>
+          <ul><li>日付・品名・住所などの、書き方をそろえたいとき</li><li>直す前と後の例が数千組あり、規則を書き出すのが大変なとき</li><li>対話AIの土台になった仕組みを知りたいとき</li></ul>
+        </div>
+      </a>
+      <h3>ほかの段階の手法も使えます</h3>
+      <ul>
+        <li><a href="references/maximum-likelihood/guide.html">最尤法（最尤推定）</a>: 多くのモデルが、この考え方で係数を決めている</li>
+      </ul>
+    </section>
+    <section id="evaluate">
+      <h2>6. 結果を評価する</h2>
+      <p>使っていないデータで、単純な方法より良いかを確かめます。運用を始めたあとも、データが学習時から変わっていないかを見張ります。</p>
+      <p class="ask"><b>ここで答えを出す問い</b>: 単純な方法に勝っているか。偶然ではないか。学習時と今で、データは同じか</p>
+      <h3>予測やグループ分けの良し悪しを測る</h3>
+      <p>次の指標は、各手法を実行するとレポートに自動で出ます。読み方は、それぞれの解説の「7. 結果の読み方」にあります。</p>
+      <div class="scroll key"><table><thead><tr><th>目的</th><th>指標</th><th>見ること</th></tr></thead><tbody><tr><td>数値の予測</td><td>RMSE、MAE、決定係数</td><td>外れの大きさ。平均を答えるだけの予測と比べる</td></tr><tr><td>分類</td><td>AUC、PR-AUC、logloss、マクロF1</td><td>見分けられるか、確率が正しいか。当てたい側が少ないときは、正解率だけで判断しない</td></tr><tr><td>時系列の予測</td><td>過去に戻って予測し直したときの誤差</td><td>「直前の値」「1周期前の値」をそのまま使う予測と比べる</td></tr><tr><td>グループ分け</td><td>まとまりの良さ、分け方の安定度</td><td>関連のないデータを分けた場合と比べる</td></tr><tr><td>2つのデータの違い</td><td>KL情報量、密度比</td><td>同じ分布から偶然で出る大きさと比べる</td></tr></tbody></table></div>
+      <h3>データの違いを測る</h3>
+      <a class="entry" id="kl-divergence" href="references/kl-divergence/guide.html">
+        <img src="references/kl-divergence/assets/bars.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>カルバック・ライブラー情報量（KL情報量） <span class="kind">統計手法</span></h4>
+          <p>2つの分布がどれだけ違うかを、1つの数で表したもの。同じなら0で、違うほど大きくなる。</p>
+          <ul><li>先月と今月で、どの項目の分布が変わったかを知りたいとき</li><li>学習したときと今で、入力データが変わっていないか見張るとき</li><li>解約した人としない人で、違いの大きい項目を探したいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="density-ratio" href="references/density-ratio/guide.html">
+        <img src="references/density-ratio/assets/ratio.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>密度比推定 <span class="kind">統計手法</span></h4>
+          <p>相手のデータが、基準のデータの何倍出やすいかを、1件ごとに直接求める方法。重み付けや、変わった行探しに使う。</p>
+          <ul><li>学習データと運用データの偏りを、重みで直したいとき</li><li>新しく現れた、これまでにない行を見つけたいとき</li><li>項目の組み合わせまで含めて、2つのデータの違いを調べたいとき</li></ul>
+        </div>
+      </a>
+      <h3>ほかの段階の手法も使えます</h3>
+      <ul>
+        <li><a href="references/sample-mean/guide.html">標本平均</a>: 精度の平均に95%の幅を付け、差が偶然かを見る</li>
+        <li><a href="references/likelihood/guide.html">尤度</a>: 確率の予測の良さを、対数尤度（logloss）で測る</li>
+        <li><a href="references/autocorrelation/guide.html">自己相関</a>: 時系列モデルの外れに、取り残した規則がないかを見る</li>
+        <li><a href="references/changefinder/guide.html">ChangeFinder（変化点検知）</a>: 運用中の精度や入力が変わった時点を見つける</li>
+      </ul>
+    </section>
+    <section id="decide">
+      <h2>7. 決め方に生かす</h2>
+      <p>予測した数字を使って、予算や人数の制約の中で最も良い行動を選びます。</p>
+      <p class="ask"><b>ここで答えを出す問い</b>: 予測を受けて、何を、どれだけ、どの順にするか</p>
+      <a class="entry" id="optimization" href="references/optimization/guide.html">
+        <img src="references/optimization/assets/region.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>数理最適化（線形計画・整数計画） <span class="kind">最適化</span></h4>
+          <p>予算や人数などの制約を守りながら、利益や費用の合計が最も良くなる組み合わせを、計算で求める手法。</p>
+          <ul><li>予算や人数の上限を守って、利益を最大にしたいとき</li><li>シフトや割り当てを、制約を守って決めたいとき</li><li>何をどれだけ作るか・買うかを決めたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="dynamic-programming" href="references/dynamic-programming/guide.html">
+        <img src="references/dynamic-programming/assets/backward.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>動的計画法 <span class="kind">最適化</span></h4>
+          <p>順に決めていく問題を小さな問題に分け、同じ計算を使い回して、最善の決め方をもれなく求める手法。</p>
+          <ul><li>毎週の発注量のように、時期を追って順に決めるとき</li><li>限られた予算を、いくつかの対象に配るとき</li><li>18件以下の仕事や訪問先の、最善の順番を知りたいとき</li></ul>
+        </div>
+      </a>
+      <a class="entry" id="mcts" href="references/mcts/guide.html">
+        <img src="references/mcts/assets/search.jpg" alt="" width="1280" height="720" loading="lazy">
+        <div>
+          <h4>モンテカルロ木探索（MCTS） <span class="kind">最適化</span></h4>
+          <p>最後まで試す計算を何度も繰り返し、有望な手を多く試しながら、良い決め方を探す手法。</p>
+          <ul><li>訪問先が19か所以上あり、全ての順番は調べられないとき</li><li>ルールどおりに試せるゲームで、次の手を選びたいとき</li><li>最善の証明は要らず、十分に良い案がほしいとき</li></ul>
+        </div>
+      </a>
+      <h3>ほかの段階の手法も使えます</h3>
+      <ul>
+        <li><a href="references/density-estimation/guide.html">確率密度推定</a>: 需要が在庫を超える確率などを求め、備えの量を決める</li>
+      </ul>
+    </section>
+    <section id="start">
+      <h2>目的から選ぶ</h2>
+      <p>どの手法がよいか迷ったら、次の順に進めます。Claudeに目的を伝えると、対話しながら選ぶこともできます。</p>
+      <div class="scroll"><table><thead><tr><th>したいこと</th><th>進む順番</th></tr></thead><tbody>
+        <tr><td>解約しそうな人を予測する</td><td><a href="references/kl-divergence/guide.html">カルバック・ライブラー情報量</a> → <a href="references/data-conversion/guide.html">データ変換</a> → <a href="references/linear/guide.html">線形モデル</a> → <a href="references/lightgbm/guide.html">LightGBM</a>か<a href="references/random-forest/guide.html">ランダムフォレスト</a> → AUCなどで評価 → 運用を始めたら、入力の変化を見張る（KL情報量）</td></tr>
+        <tr><td>来月の売上を予測し、発注量を決める</td><td><a href="references/autocorrelation/guide.html">自己相関</a> → <a href="references/stl/guide.html">STL分解</a> → <a href="references/adf-test/guide.html">ADF検定</a> → <a href="references/holt-winters/guide.html">Holt-Winters法</a>か<a href="references/sarima/guide.html">SARIMA</a>か<a href="references/arima/guide.html">ARIMA</a> → 過去に戻って評価 → <a href="references/dynamic-programming/guide.html">動的計画法</a>か<a href="references/optimization/guide.html">数理最適化</a></td></tr>
+        <tr><td>設備の不調の始まりを見つける</td><td><a href="references/autocorrelation/guide.html">自己相関</a> → <a href="references/stl/guide.html">STL分解</a> → <a href="references/changefinder/guide.html">ChangeFinder</a></td></tr>
+        <tr><td>アンケートの平均に、差があるかを確かめる</td><td><a href="references/sample-mean/guide.html">標本平均</a> → <a href="references/unbiased-variance/guide.html">不偏分散</a></td></tr>
+        <tr><td>顧客をタイプ分けする</td><td><a href="references/kernel-density/guide.html">カーネル密度推定</a> → <a href="references/data-conversion/guide.html">データ変換</a> → <a href="references/pca/guide.html">主成分分析</a> → <a href="references/kmeans/guide.html">k-means</a>か<a href="references/hdbscan/guide.html">HDBSCAN</a> → まとまりと安定度で評価</td></tr>
+        <tr><td>めったに起きない大きな損失に備える</td><td><a href="references/kurtosis/guide.html">尖度</a> → <a href="references/density-estimation/guide.html">確率密度推定</a> → <a href="references/maximum-likelihood/guide.html">最尤法</a></td></tr>
+      </tbody></table></div>
+    </section>
   </main>
+</div>
+<script src="assets/guide.js"></script>
 </body>
 </html>

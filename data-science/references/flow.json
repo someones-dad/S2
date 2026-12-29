@@ -1,0 +1,66 @@
+{
+  "stages": [
+    {
+      "id": "know", "name": "データの特徴をつかむ", "short": "特徴",
+      "aim": "平均とばらつきを数字にして、どんなデータかを知ります。手元のデータが全体なのか一部なのかで、使う式が変わります。",
+      "question": "ふつうの値はどのくらいで、どれだけばらつき、極端な値はどれだけ出るか",
+      "methods": ["population-mean", "sample-mean", "sample-variance", "unbiased-variance", "kurtosis"],
+      "also": {}
+    },
+    {
+      "id": "shape", "name": "分布の形をとらえる", "short": "分布",
+      "aim": "値の出やすさを、曲線や式で表します。平均だけでは見えない山の数や裾の重さが分かり、「ある値を超える確率」も計算できます。",
+      "question": "どの値がどれだけ出やすいか。知られている型の分布で表せるか",
+      "methods": ["density-estimation", "likelihood", "maximum-likelihood", "kernel-density"],
+      "also": {"kurtosis": "正規分布とみなしてよいか、裾の重さで確かめる"}
+    },
+    {
+      "id": "prepare", "name": "前処理をする", "short": "前処理",
+      "aim": "モデルが受け取れる形にそろえます。時系列では、周期・傾向・水準の動きを先に調べ、必要なら取り除きます。",
+      "question": "欠損・文字・単位の違いをどう直すか。時系列に周期や傾向はあるか",
+      "methods": ["data-conversion", "autocorrelation", "adf-test", "stl"],
+      "also": {"kernel-density": "山が2つあるなど、分けて扱うべき集団が混ざっていないかを見る"}
+    },
+    {
+      "id": "feature", "name": "特徴量を作る・選ぶ", "short": "特徴量",
+      "aim": "予測や分類の手がかりになる列を、作ったり、まとめたり、絞ったりします。モデルの種類を変えるより効くことも、よくあります。",
+      "question": "どの列が手がかりになるか。似た列や、要らない列はないか",
+      "methods": ["pca"],
+      "also": {"lasso": "予測に効く列だけを、元のまま残す", "autocorrelation": "「何時点前の値」を特徴量にするとよいかを調べる",
+               "stl": "季節を除いた値や、傾向を特徴量にする", "kl-divergence": "2つのクラスで分布が違う列を見つけ、手がかりの候補にする"}
+    },
+    {
+      "id": "model", "name": "モデルを作る", "short": "モデル",
+      "aim": "目的に合う手法で、データから規則を学ばせます。まず単純な手法を試し、足りないときに複雑な手法へ進みます。",
+      "question": "知りたいのは、予測か、グループか、異常か、変化か",
+      "groups": [
+        {"name": "数値の予測・分類", "methods": ["linear", "ridge", "lasso", "decision-tree", "random-forest", "lightgbm"]},
+        {"name": "時系列の予測", "methods": ["holt-winters", "arima", "sarima"]},
+        {"name": "グループ分け", "methods": ["kmeans", "hdbscan"]},
+        {"name": "異常・変化の発見", "methods": ["isolation-forest", "changefinder"]},
+        {"name": "文字列の変換", "methods": ["transformer"]}
+      ],
+      "also": {"maximum-likelihood": "多くのモデルが、この考え方で係数を決めている"}
+    },
+    {
+      "id": "evaluate", "name": "結果を評価する", "short": "評価",
+      "aim": "使っていないデータで、単純な方法より良いかを確かめます。運用を始めたあとも、データが学習時から変わっていないかを見張ります。",
+      "question": "単純な方法に勝っているか。偶然ではないか。学習時と今で、データは同じか",
+      "methods": ["kl-divergence", "density-ratio"],
+      "also": {"sample-mean": "精度の平均に95%の幅を付け、差が偶然かを見る", "likelihood": "確率の予測の良さを、対数尤度（logloss）で測る",
+               "autocorrelation": "時系列モデルの外れに、取り残した規則がないかを見る", "changefinder": "運用中の精度や入力が変わった時点を見つける"}
+    },
+    {
+      "id": "decide", "name": "決め方に生かす", "short": "決定",
+      "aim": "予測した数字を使って、予算や人数の制約の中で最も良い行動を選びます。",
+      "question": "予測を受けて、何を、どれだけ、どの順にするか",
+      "methods": ["optimization", "dynamic-programming", "mcts"],
+      "also": {"density-estimation": "需要が在庫を超える確率などを求め、備えの量を決める"}
+    }
+  ],
+  "conversion": {
+    "name": "データ変換", "summary": "表・時系列・画像などの入力を、各手法が受け取れる次元・長さ・型にそろえる方法。",
+    "when": ["予測・グループ分けなどの手法に、表を渡す前（必ず行う）", "欠損や文字の列、単位の違う列が混ざっているとき", "時系列や画像、長さの違うベクトルを表の形に直したいとき"],
+    "not_for": ["平均や分布を調べるだけの場合（元の表をそのまま使う）"]
+  }
+}

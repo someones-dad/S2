@@ -28,7 +28,24 @@
     <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">数理最適化は、予算や人数などの制約を守りながら、利益や費用の合計が最も良くなる組み合わせを、計算で求める手法です。</p>
     <p>データから規則を学ぶのではなく、目的と制約を式にして解きます。予測が「どうなるか」に答えるのに対し、最適化は「どうすればよいか」に答えます。このスキルでは、目的と制約を足し算で書ける問題（線形計画・整数計画）を扱います。</p>
-    <h3 id="overview-2">1.2 基本情報</h3>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#decide">決め方に生かす</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li aria-current="step"><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>予算や人数の上限を守って、利益を最大にしたいとき</li>
+        <li>シフトや割り当てを、制約を守って決めたいとき</li>
+        <li>何をどれだけ作るか・買うかを決めたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>制約や目的の数字が分からない問題（先に予測する）</li>
+        <li>掛け算や曲線の関係が中心の問題</li>
+        <li>順番や運が結果を左右する問題（<a href="../dynamic-programming/guide.html">動的計画法</a> / <a href="../mcts/guide.html">モンテカルロ木探索</a>）</li>
+      </ul></div>
+    </div>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
     <div class="scroll key"><table>
       <thead><tr><th>項目</th><th>内容</th></tr></thead>
       <tbody>

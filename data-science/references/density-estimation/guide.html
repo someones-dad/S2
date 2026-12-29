@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>確率密度推定の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>確率密度推定</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>確率密度推定は、値の出やすさを曲線で表す</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">確率密度推定は、手元のデータから「どの値が、どれだけ出やすいか」を表す曲線を作ることです。曲線の下の面積が、その範囲の値が出る確率になります。</p>
+    <p>1つの計算方法の名前ではなく、目的の名前です。分布の型を決めて<a href="../maximum-likelihood/guide.html">最尤法</a>で合わせる方法と、型を決めない<a href="../kernel-density/guide.html">カーネル密度推定</a>があり、このスキルでは両方を試して、よく合うほうを選びます。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#shape">分布の形をとらえる</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li aria-current="step"><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>「1,000円〜3,000円の客は何%か」のような確率を知りたいとき</li>
+        <li>分布を式で表すか、曲線で表すかを、比べて決めたいとき</li>
+        <li>異常検知や在庫計画に使う「出やすさ」がほしいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>0と1、少ない回数など、とびとびの値（<a href="../maximum-likelihood/guide.html">最尤法</a>）</li>
+        <li>データの範囲を大きく超えた値の確率を、正確に知りたい場合</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#decide">決め方に生かす</a>」の段階（需要が在庫を超える確率などを求め、備えの量を決める）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>値の出やすさの曲線、ある範囲に入る確率、合う分布の型の選択</td></tr>
+        <tr><td>入れるもの</td><td>数値の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低20件、推奨200件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。「1,000〜3,000円の客は62%」と伝えられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/density.jpg" src="assets/density.mp4" aria-label="ヒストグラムから曲線を作り、隠したデータで方法を選び、面積から確率を求める動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. ヒストグラムは、箱の幅で見え方が変わる</button></li>
+        <li><button type="button" data-t="8.0">2. 出やすさを、1本の曲線で表す</button></li>
+        <li><button type="button" data-t="17.0">3. 使わなかったデータで、よい方法を選ぶ</button></li>
+        <li><button type="button" data-t="24.0">4. 面積が、確率になる</button></li>
+      </ol>
+    </figure>
+    <h4>3つの方法</h4>
+    <div class="scroll"><table>
+      <thead><tr><th>方法</th><th>考え方</th><th>向いている場面</th></tr></thead>
+      <tbody>
+        <tr><td>ヒストグラム</td><td>箱に分けて数える</td><td>ざっと形を見る</td></tr>
+        <tr><td>型を決める（最尤法）</td><td>正規分布などの式を当てはめる</td><td>件数が少ない、裾の確率も知りたい</td></tr>
+        <tr><td>型を決めない（カーネル密度推定）</td><td>1件ずつ小さな山を置いて足す</td><td>山が2つある、どの型にも合わない</td></tr>
+      </tbody>
+    </table></div>
+    <h4>方法の選び方</h4>
+    <p>データを5つに分け、4つで曲線を作り、残りの1つをどれだけ言い当てるかを測ります。これを5回繰り返し、点数の平均が最も高い方法を選びます。型を細かく合わせすぎた方法は、隠したデータで点が下がります。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>密度と確率の関係</h4>
+    <p>密度を <i>f</i>(<i>x</i>) とすると、<i>a</i> から <i>b</i> までの値が出る確率は、その間の面積です。</p>
+    <div class="formula"><math display="block"><mi>P</mi><mo>(</mo><mi>a</mi><mo>≤</mo><mi>X</mi><mo>≤</mo><mi>b</mi><mo>)</mo><mo>=</mo><msubsup><mo>∫</mo><mi>a</mi><mi>b</mi></msubsup><mi>f</mi><mo>(</mo><mi>x</mi><mo>)</mo><mi>d</mi><mi>x</mi></math></div>
+    <h4>計算例</h4>
+    <p>500人の客のうち、80人の購入額が1,000〜1,500円だったとします。割合は 80 ÷ 500 = 0.16 です。箱の幅500円で割ると、密度は 0.16 ÷ 500 = 0.00032 になります。</p>
+    <p>逆に、密度に幅を掛けると 0.00032 × 500 = 0.16 で、割合に戻ります。密度そのものは確率ではなく、「1円あたりの確率」です。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>件数</h4>
+    <p>件数が少ないと、偶然の偏りがそのまま曲線になります。20件ほどでは、型を決める方法のほうが安定します。</p>
+    <h4>ありえない値</h4>
+    <p>金額や時間は負になりません。0に近い値が多いデータに正規分布を当てはめると、負の側にも確率を割り当ててしまいます。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>確率を計算できる。</b> 「在庫を超える確率」のような問いに、数で答えられる。</li>
+      <li><b>箱の区切りに左右されない。</b> ヒストグラムと違い、幅の決め方で印象が変わりにくい。</li>
+      <li><b>方法を点数で選べる。</b> 見た目の好みではなく、隠したデータで比べられる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数百件以上ある、細かい数値の列</td><td>なめらかな曲線を安定して作れる</td></tr>
+        <tr><td>金額・時間・重さなど、連続した値</td><td>密度の考え方がそのまま当てはまる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>ある値を超える確率を見積もる</td><td>在庫、待ち時間、損失の備えに使える</td></tr>
+        <tr><td>分布の全体像をつかむ</td><td>平均だけでは見えない、偏りや山が分かる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>データの外側は当てにならない。</b> いままで出たことのない値の確率は、選んだ型しだいで大きく変わる。</li>
+      <li><b>列が増えると難しい。</b> このスキルでは1列ずつ調べる。</li>
+      <li><b>変化を追わない。</b> 季節や傾向があるデータでは、全部を混ぜた平均の形になる。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>種類が数個しかない値</td><td>密度ではなく、割合の表のほうが正確</td></tr>
+        <tr><td>時間とともに水準が動くデータ</td><td>いまの分布ではなく、過去を混ぜた分布になる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>めったにない大きな値の確率を知りたい</td><td>データがほとんどない範囲なので、誤差が大きい</td></tr>
+        <tr><td>値を予測したい</td><td>ほかの列を使わないので、1件ごとの予測には向かない</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>小売</td><td>客の購入額が、送料無料の金額を超える割合</td></tr>
+        <tr><td>製造</td><td>寸法が規格から外れる確率</td></tr>
+        <tr><td>サービス</td><td>待ち時間が10分を超える確率</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>500人の客の購入額</td></tr>
+        <tr><td>分かること</td><td>ガンマ分布がよく合い、1,000〜3,000円の客が約6割いること</td></tr>
+        <tr><td>使い方</td><td>割引を付ける金額の境目を、対象になる客の割合を見ながら決める</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>よい方法が分からない、確率を計算したい</td><td><b>確率密度推定</b></td></tr>
+        <tr><td>分布の型と、その中身の値を知りたい</td><td><a href="../maximum-likelihood/guide.html">最尤法</a></td></tr>
+        <tr><td>山の数や位置を知りたい</td><td><a href="../kernel-density/guide.html">カーネル密度推定</a></td></tr>
+        <tr><td>2つの分布の違いを数にしたい</td><td><a href="../kl-divergence/guide.html">KL情報量</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>選ばれた方法</td><td>隠したデータを最もよく言い当てた方法。差が小さければ、どれを使っても大きくは変わらない</td></tr>
+        <tr><td>範囲の確率</td><td><code>--between</code> で指定した範囲に入る確率。実際の割合と近いかも見る</td></tr>
+        <tr><td>ヒストグラムと曲線がずれる</td><td>件数が少ないか、集団が混ざっている</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>密度は、1を超えることがある。</b> 確率ではなく「1単位あたりの確率」なので、値の幅が狭いデータでは1より大きくなります。</li>
+      <li><b>最もよい方法でも、合っているとは限らない。</b> 候補の中で一番というだけです。必ず図で重なりを確かめます。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「購入額の分布を曲線にして」</li>
+      <li>「待ち時間が10分を超える確率を見積もって」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 分布の推定
+python references/density-estimation/scripts/analyze.py data.csv --column 購入額 --out results
+
+# 範囲に入る確率
+python references/density-estimation/scripts/analyze.py data.csv --column 購入額 --between 1000,3000 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--between 1000,3000</code></td><td>この範囲に入る確率を求める</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>確率密度</td><td>値の出やすさ。幅を掛けると確率になる</td></tr>
+        <tr><td>分布の型</td><td>正規分布、ガンマ分布など、式で決まった形</td></tr>
+        <tr><td>交差検証</td><td>データを分け、隠した部分で確かめることを繰り返す方法</td></tr>
+        <tr><td>パラメトリック</td><td>型を決める方法。決めない方法はノンパラメトリックと呼ぶ</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

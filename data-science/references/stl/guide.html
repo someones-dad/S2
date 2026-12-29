@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STL分解の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>STL分解</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>STL分解は、時系列を傾向・季節・残りに分ける</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">STL分解は、時系列を「傾向」「季節」「残り」の3つに分ける方法です。3つを足すと、元の値に戻ります。季節とは、曜日や月など、決まった周期の繰り返しのことです。</p>
+    <p>曜日の波を除けば、本当に伸びているのかが見えます。残りを見れば、ふだんと違う日が分かります。名前は、loessという平滑化を使った季節（Seasonal）と傾向（Trend）の分解、という意味の英語の略です。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#prepare">前処理をする</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li aria-current="step"><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>季節や曜日の影響を除いて、伸びているかを見たいとき</li>
+        <li>ふだんと違う日を、曜日の差を考えたうえで見つけたいとき</li>
+        <li>予測や変化点検知の前に、周期を取り除きたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>周期がない、または2周期に満たない系列</li>
+        <li>この先の値を予測したい場合（<a href="../holt-winters/guide.html">Holt-Winters法</a> / <a href="../sarima/guide.html">SARIMA</a>）</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#feature">特徴量を作る・選ぶ</a>」の段階（季節を除いた値や、傾向を特徴量にする）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>傾向と季節の取り出し、季節を除いた値、ふだんと違う時点の発見</td></tr>
+        <tr><td>入れるもの</td><td>同じ間隔で並んだ、1本の数値の列と日時</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低2周期、推奨5周期以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。4段のグラフで、そのまま伝わる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/split.jpg" src="assets/split.mp4" aria-label="日ごとの売上を、近くの点を重く見る平滑化で、傾向・季節・残りに分ける動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 曜日の波で、本当の増減が見えにくい</button></li>
+        <li><button type="button" data-t="7.0">2. 近くの点を重く見て、なめらかな線を引く</button></li>
+        <li><button type="button" data-t="16.5">3. 傾向・季節・残りの、3つに分かれる</button></li>
+        <li><button type="button" data-t="26.5">4. 季節を除くと、本当の動きが見える</button></li>
+      </ol>
+    </figure>
+    <ol>
+      <li>仮の傾向を引く（はじめは0とする）。</li>
+      <li>同じ曜日どうし（月曜だけ、火曜だけ）を並べて、なめらかにする。これが季節の候補になる。</li>
+      <li>季節を引いた値をなめらかにして、傾向を作り直す。</li>
+      <li>1〜3を繰り返す。大きく外れた時点は、軽く扱うようにして、もう一度繰り返す。</li>
+    </ol>
+    <p>外れた時点を軽く扱うので、1日だけの大きな落ち込みが、傾向や季節の形をゆがめません。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>分解の式と、loessの重み</h4>
+    <div class="formula"><math display="block"><msub><mrow><mi>Y</mi></mrow><mrow><mi>t</mi></mrow></msub><mo>=</mo><msub><mrow><mi>T</mi></mrow><mrow><mi>t</mi></mrow></msub><mo>+</mo><msub><mrow><mi>S</mi></mrow><mrow><mi>t</mi></mrow></msub><mo>+</mo><msub><mrow><mi>R</mi></mrow><mrow><mi>t</mi></mrow></msub><mo>,</mo><mtext>　重み</mtext><mo>=</mo><msup><mrow><mrow><mo>(</mo><mn>1</mn><mo>−</mo><msup><mrow><mi>d</mi></mrow><mrow><mn>3</mn></mrow></msup><mo>)</mo></mrow></mrow><mrow><mn>3</mn></mrow></msup></math></div>
+    <p><i>T</i> が傾向、<i>S</i> が季節、<i>R</i> が残りです。<i>d</i> は、見る範囲の端を1としたときの距離です。loessは、この重みを付けて、近くの点に直線を当てはめます。</p>
+    <h4>計算例</h4>
+    <p>ある土曜の売上が82万円で、傾向が70、土曜の季節が+9なら、残りは 82 − 70 − 9 = +3万円です。季節を除いた値は 82 − 9 = 73万円になります。</p>
+    <p>loessの重みは、範囲の半分の距離（d = 0.5）なら (1 − 0.125)³ = 0.67、端の近く（d = 0.9）なら 0.02 です。遠い点ほど、急に効かなくなります。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>周期の長さ</h4>
+    <p>最も大事な設定です。日ごとの記録で曜日の波なら7、月ごとの記録で年の波なら12です。省略すると<a href="../autocorrelation/guide.html">自己相関</a>で探しますが、分かっていれば指定するほうが確実です。</p>
+    <h4>季節の形の変わりやすさ</h4>
+    <p><code>--window</code> が大きいほど、毎週同じ形とみなします。小さくすると、季節の形の変化を追いますが、残りに入るべき動きまで吸い取ります。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>結果が目で分かる。</b> なぜ増えたのかを、傾向と季節に分けて説明できる。</li>
+      <li><b>外れに強い。</b> ふだんと違う日があっても、傾向と季節がゆがみにくい。</li>
+      <li><b>季節の形の変化を追える。</b> 毎年まったく同じ形でなくてもよい。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>周期がはっきりした、同じ間隔の系列</td><td>季節をきれいに取り出せる</td></tr>
+        <tr><td>5周期以上の長さがある系列</td><td>季節の形と傾向を区別できる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>本当に伸びているかを報告する</td><td>曜日や季節の影響を除いて比べられる</td></tr>
+        <tr><td>ふだんと違う日を探す</td><td>残りの大きい時点が候補になる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>先の値は予測しない。</b> 過去を分けるだけ。予測には別の手法が要る。</li>
+      <li><b>端が不安定。</b> 最初と最後の1周期は、データが加わると値が変わりやすい。</li>
+      <li><b>周期は1つだけ。</b> 曜日と年の両方の波は、一度には分けられない。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>水準とともに波も大きくなる系列</td><td>足し算では表せない。先に対数を取る</td></tr>
+        <tr><td>周期のない系列</td><td>偶然の動きを、季節として取り出してしまう</td></tr>
+        <tr><td>欠けた日が多い系列</td><td>曜日の位置がずれる。先に日付をそろえる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>祝日やイベントの効果を分けたい</td><td>残りに入ってしまう。別の列にして回帰する</td></tr>
+        <tr><td>その場で次々に判定したい</td><td>全体を使うので、過去の値も後から変わる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>小売</td><td>曜日の波を除いた、売上の本当の伸び</td></tr>
+        <tr><td>エネルギー</td><td>電力の使用量から季節を除き、省エネの効果を見る</td></tr>
+        <tr><td>Web</td><td>アクセス数が、いつもの曜日と違う日を見つける</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>1店舗の、日ごとの売上140日分</td></tr>
+        <tr><td>分かること</td><td>傾向はゆるやかな上昇、曜日の波は週末に高く、80日目だけ大きく低いこと</td></tr>
+        <tr><td>使い方</td><td>伸びは続いていると報告し、80日目に何があったかを確かめる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>傾向と季節を分けて見たい</td><td><b>STL分解</b></td></tr>
+        <tr><td>周期があるかを調べたい</td><td><a href="../autocorrelation/guide.html">自己相関</a></td></tr>
+        <tr><td>先の値を予測したい</td><td><a href="../holt-winters/guide.html">Holt-Winters法</a>、<a href="../sarima/guide.html">SARIMA</a></td></tr>
+        <tr><td>動き方が変わった時点を知りたい</td><td><a href="../changefinder/guide.html">ChangeFinder</a>（季節を除いた値を渡す）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>季節の強さが1に近い</td><td>波がはっきりしている。比べるときは季節を除く</td></tr>
+        <tr><td>季節の強さが0に近い</td><td>周期がないか、周期の長さが違う</td></tr>
+        <tr><td>残りが大きい時点</td><td>傾向でも季節でも説明できない。出来事を調べる</td></tr>
+        <tr><td>残りに波が見える</td><td>周期の長さが違うか、もう1つ別の周期がある</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>季節を除いた値は、実績ではない。</b> 比べるための値です。売上の合計などには、元の値を使います。</li>
+      <li><b>最後の傾向の向きを、そのまま延ばさない。</b> 端は不安定で、次のデータで変わることがあります。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「曜日の影響を除いて、売上が伸びているか見て」</li>
+      <li>「いつもと違う日を見つけて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 自動で周期を探して分解
+python references/stl/scripts/analyze.py sales.csv --column 売上 --time-col 日付 --where 店舗=渋谷店 --out results
+
+# 周期を指定
+python references/stl/scripts/analyze.py sales.csv --column 売上 --time-col 日付 --where 店舗=渋谷店 --period 7 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--time-col 日付</code></td><td>日時の列。その順に並べてから調べる</td></tr>
+        <tr><td><code>--period 7</code></td><td>1周期の時点数。省略すると自動で探す</td></tr>
+        <tr><td><code>--window 11</code></td><td>季節をならす周期の数。大きいほど、毎周期同じ形とみなす</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>傾向</td><td>長い目で見た、ゆるやかな増減</td></tr>
+        <tr><td>季節</td><td>決まった周期で繰り返す波。曜日や時刻の波も含む</td></tr>
+        <tr><td>loess</td><td>近くの点を重く見て、直線を当てはめてつなぐ平滑化</td></tr>
+        <tr><td>季節調整</td><td>季節の波を除くこと</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

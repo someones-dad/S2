@@ -28,7 +28,23 @@
     <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">決定木は、「契約が24か月以下？」のような質問に順に答えていくと、予測にたどり着く手法です。作った木は、そのまま判断のルールとして読めます。</p>
     <p>数値の予測にも、分類にも使えます。解約を例に、質問がどう選ばれるかを見ていきます。</p>
-    <h3 id="overview-2">1.2 基本情報</h3>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#model">モデルを作る</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li aria-current="step"><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>現場の人が読んで使える、判断のルールがほしいとき</li>
+        <li>「AかつBのとき」のような、条件の組み合わせを知りたいとき</li>
+        <li>予測の理由を、図で1件ずつたどりたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>精度を最優先する場合</li>
+        <li>なめらかな直線の関係が中心のデータ</li>
+      </ul></div>
+    </div>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
     <div class="scroll key"><table>
       <thead><tr><th>項目</th><th>内容</th></tr></thead>
       <tbody>

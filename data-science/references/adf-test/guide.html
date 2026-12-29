@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADF検定（単位根検定）の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>ADF検定（単位根検定）</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>ADF検定は、時系列が元の水準へ戻るかを調べる</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">ADF検定は、時系列が一定の水準のまわりで落ち着いている（定常）か、動いた分がそのまま残ってふらふらと進む（単位根がある）かを調べる検定です。正式な名前は、拡張ディッキー・フラー検定です。</p>
+    <p>落ち着いていない系列は、過去の平均が先の目安になりません。その場合は1つ前との差を取ってから、<a href="../arima/guide.html">ARIMA</a>などで予測します。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#prepare">前処理をする</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li aria-current="step"><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>ARIMAなどの前に、差を取るべきか決めたいとき</li>
+        <li>2つの時系列の相関が、見かけだけでないか心配なとき</li>
+        <li>株価のように、元の水準へ戻らない動きかを確かめたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>周期があるかを調べたい場合（<a href="../autocorrelation/guide.html">自己相関</a>）</li>
+        <li>途中で状況が一度だけ変わった系列（先に <a href="../changefinder/guide.html">ChangeFinder</a>）</li>
+      </ul></div>
+    </div>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>定常かどうかの判定、必要な差分の回数の提案</td></tr>
+        <tr><td>入れるもの</td><td>同じ間隔で並んだ、1本の数値の列と日時</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低30時点、推奨100時点以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>低い。「元の水準へ戻る動きか」と言い換えて伝える</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/roots.jpg" src="assets/roots.mp4" aria-label="戻る系列と戻らない系列を並べ、引き戻す力の測り方と、専用の境目との比べ方を示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 戻ってくる系列と、戻らない系列</button></li>
+        <li><button type="button" data-t="9.5">2. 「引き戻す力」があるかを見る</button></li>
+        <li><button type="button" data-t="18.0">3. 戻らない系列で出る値と比べる</button></li>
+        <li><button type="button" data-t="27.0">4. 差を取ると、落ち着く</button></li>
+      </ol>
+    </figure>
+    <p>いまの水準が高いとき、次に下がりやすいなら、引き戻す力があります。水準と次の動きの関係を直線で表し、その傾きが0よりはっきり小さいかを調べます。</p>
+    <h4>「拡張」の意味</h4>
+    <p>前の時点までの動きの勢いが残っていると、傾きを正しく測れません。そこで、過去の動きも式に加えて、その影響を除きます。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>ADF検定の式</h4>
+    <p>Δ<i>x</i> は1つ前との差です。注目するのは γ（ガンマ）で、単位根があれば0、元の水準へ戻るなら負になります。</p>
+    <div class="formula"><math display="block"><mi>Δ</mi><msub><mrow><mi>x</mi></mrow><mrow><mi>t</mi></mrow></msub><mo>=</mo><mi>α</mi><mo>+</mo><mi>γ</mi><msub><mrow><mi>x</mi></mrow><mrow><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></mrow></msub><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mrow><mi>δ</mi></mrow><mrow><mi>i</mi></mrow></msub><mi>Δ</mi><msub><mrow><mi>x</mi></mrow><mrow><mrow><mi>t</mi><mo>−</mo><mi>i</mi></mrow></mrow></msub><mo>+</mo><msub><mrow><mi>ε</mi></mrow><mrow><mi>t</mi></mrow></msub></math></div>
+    <p>検定統計量は、γの推定値を標準誤差で割った値です。</p>
+    <h4>計算例</h4>
+    <p>γの推定値が −0.30、標準誤差が 0.08 なら、検定統計量は −0.30 ÷ 0.08 = −3.75 です。件数が多いときの5%の境目は約 −2.86 なので、それより小さく、定常とみなします。</p>
+    <p>γが −0.02、標準誤差が 0.015 なら −1.33 で、境目に届きません。単位根がないとは言えず、差を取ります。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>時点の数</h4>
+    <p>ゆっくり元へ戻る系列は、短い記録では戻らない系列と区別できません。「定常とは言えない」と出たときは、件数が足りないだけのこともあります。</p>
+    <h4>傾向と季節</h4>
+    <p>まっすぐ伸びる系列には、傾向を式に入れた検定を使います。このスキルは両方を計算します。強い季節の波は、先に<a href="../stl/guide.html">STL分解</a>で除くか、季節の差を取ります。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>差を取るかどうかを、数で決められる。</b> グラフの印象に頼らずに済む。</li>
+      <li><b>見せかけの関係を防げる。</b> ふらふら動く2本の系列は、無関係でも相関が高く出る。先に気づける。</li>
+      <li><b>計算が軽い。</b> 1本の系列なら、すぐに終わる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>同じ間隔で記録された、100時点以上の系列</td><td>戻る力を正しく測れる</td></tr>
+        <tr><td>途中で状況が大きく変わっていない系列</td><td>1つの式で全体を表せる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>ARIMAの設定を決める</td><td>差を取る回数の候補が分かる</td></tr>
+        <tr><td>時系列どうしの相関を調べる前</td><td>見せかけの相関でないかを確かめられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>短い系列では見逃しやすい。</b> 本当は定常でも、「言えない」と出ることが多い。</li>
+      <li><b>途中の変化に弱い。</b> 水準が一度変わっただけで、単位根があるように見える。</li>
+      <li><b>専門用語が多い。</b> 結果をそのまま見せても伝わりにくい。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>途中で水準が段違いに変わった系列</td><td>先に<a href="../changefinder/guide.html">ChangeFinder</a>で区切る</td></tr>
+        <tr><td>季節の波が強い系列</td><td>季節を除かないと、正しく判定できない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>周期を知りたい</td><td><a href="../autocorrelation/guide.html">自己相関</a>を使う</td></tr>
+        <tr><td>機械学習で、ほかの列から予測する</td><td>必ずしも要らない。差や比を特徴量にするとよい</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>金融</td><td>株価や為替が、元の水準へ戻る動きかどうか</td></tr>
+        <tr><td>需要予測</td><td>ARIMAの前に、差を取る回数を決める</td></tr>
+        <tr><td>経済分析</td><td>2つの指標の相関が、見せかけでないかを確かめる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>日ごとの歩行者数の記録、300日分</td></tr>
+        <tr><td>分かること</td><td>元の値では単位根がないと言えず、1回差を取ると定常になること</td></tr>
+        <tr><td>使い方</td><td><a href="../arima/guide.html">ARIMA</a>の差分の回数を1にして、予測のモデルを作る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>差を取るべきか、定常かを知りたい</td><td><b>ADF検定</b></td></tr>
+        <tr><td>周期や、過去が効く長さを知りたい</td><td><a href="../autocorrelation/guide.html">自己相関</a></td></tr>
+        <tr><td>傾向と季節を取り出したい</td><td><a href="../stl/guide.html">STL分解</a></td></tr>
+        <tr><td>水準が変わった時点を知りたい</td><td><a href="../changefinder/guide.html">ChangeFinder</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>p値が0.05未満</td><td>定常とみなす。差を取らなくてよい</td></tr>
+        <tr><td>p値が0.05以上</td><td>定常とは言えない。差を取って、もう一度調べる</td></tr>
+        <tr><td>傾向つきの検定だけ0.05未満</td><td>まっすぐな傾向のまわりで落ち着いている。傾向を除いて使う</td></tr>
+        <tr><td>差を2回取っても定常にならない</td><td>状況が変わった時点があるか、件数が足りない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>「定常とは言えない」は、「単位根がある」の証明ではない。</b> データが少なくて、見分けられないだけのこともあります。</li>
+      <li><b>差を取りすぎてもいけない。</b> 必要のない差は、偶然のぶれを増やし、予測を悪くします。</li>
+      <li><b>ふつうのt検定の表は使えない。</b> 単位根がある場合、統計量は左に偏ります。専用の境目（−2.86など）と比べます。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「この時系列は定常か調べて」</li>
+      <li>「ARIMAで予測する前に、差を取る必要があるか見て」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 定常かどうかを調べる
+python references/adf-test/scripts/analyze.py sales.csv --column 売上 --time-col 日付 --where 店舗=渋谷店 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--time-col 日付</code></td><td>日時の列。その順に並べてから調べる</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>定常</td><td>平均やばらつきが、時間とともに変わらないこと</td></tr>
+        <tr><td>単位根</td><td>動いた分が消えず、そのまま残る性質</td></tr>
+        <tr><td>ランダムウォーク</td><td>単位根を持つ代表的な系列。毎回の動きが積み重なる</td></tr>
+        <tr><td>差分</td><td>1つ前の値との差</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

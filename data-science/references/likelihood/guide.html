@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>尤度の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>尤度</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>尤度は、仮説のもとでデータがどれだけ起きやすいか</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">尤度（ゆうど）は、「もし本当の成功率が80%なら、手元のデータはどれだけ起きやすいか」を表す数です。仮説ごとに計算して比べると、どの仮説がデータによく合うかが分かります。</p>
+    <p>確率と同じ計算ですが、見る向きが逆です。確率は仮説を固定してデータを動かし、尤度はデータを固定して仮説を動かします。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#shape">分布の形をとらえる</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li aria-current="step"><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>「購入率は5%か、8%か」のように、候補の値を比べたいとき</li>
+        <li>最尤法やロジスティック回帰が、何を最大にしているかを知りたいとき</li>
+        <li>確率の予測の良さを測るとき（logloss は対数尤度の符号を変えたもの）</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>候補がなく、最も合う値を知りたい場合（<a href="../maximum-likelihood/guide.html">最尤法</a>）</li>
+        <li>仮説が正しい確率そのものを知りたい場合</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#evaluate">結果を評価する</a>」の段階（確率の予測の良さを、対数尤度（logloss）で測る）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>2つ以上の仮説の比較、データに矛盾しない値の範囲の計算</td></tr>
+        <tr><td>入れるもの</td><td>数値の列と、比べたい仮説の値</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低1件、推奨30件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。「80%のほうが6.9倍合う」と比で伝える</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/compare.jpg" src="assets/compare.mp4" aria-label="10回中8回の成功を例に、成功率50%と80%の尤度を比べ、全ての成功率で曲線にする動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 10回のうち、8回成功した</button></li>
+        <li><button type="button" data-t="6.0">2. 仮説ごとに、8回成功する確率を計算する</button></li>
+        <li><button type="button" data-t="15.5">3. 全ての成功率で計算すると、山ができる</button></li>
+        <li><button type="button" data-t="24.5">4. データが増えると、山は細くなる</button></li>
+      </ol>
+    </figure>
+    <p>尤度は、1件ごとの起きやすさを全て掛けたものです。件数が多いとほとんど0になるので、ふつうは対数を取って足し算にします。これを対数尤度と呼びます。</p>
+    <p>尤度そのものの大きさに意味はありません。仮説どうしの比を見ます。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>尤度と対数尤度の式</h4>
+    <p>仮説の値を θ、1件ごとの起きやすさを <i>f</i> とします。</p>
+    <div class="formula"><math display="block"><mi>L</mi><mo>(</mo><mi>θ</mi><mo>)</mo><mo>=</mo><munder><mo>∏</mo><mi>i</mi></munder><mi>f</mi><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>;</mo><mi>θ</mi><mo>)</mo><mo>,</mo><mtext>　</mtext><mi>log</mi><mi>L</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mi>log</mi><mi>f</mi><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>i</mi></mrow></msub><mo>;</mo><mi>θ</mi><mo>)</mo></math></div>
+    <h4>計算例</h4>
+    <p>10回のうち8回成功しました。成功と失敗の並べ方は45通りです。</p>
+    <p>成功率80%なら 45 × 0.8⁸ × 0.2² = 0.302、50%なら 45 × 0.5¹⁰ = 0.044 です。比は 0.302 ÷ 0.044 = 約6.9倍になります。</p>
+    <p>対数尤度では −1.20 と −3.13 で、差は1.93です。0に近い（大きい）ほうがよく合います。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>分布の型が合っているか</h4>
+    <p>平均の仮説を比べるときも、正規分布やポアソン分布などの型を仮定します。型が違えば、比も信用できません。先に形を確かめます。</p>
+    <h4>件数</h4>
+    <p>件数が増えると、わずかな仮説の違いでも比が大きく開きます。件数が少ないと、どの仮説も捨てられません。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>仮説を直接比べられる。</b> 「AはBの何倍合うか」という形で答えが出る。</li>
+      <li><b>いろいろなデータに使える。</b> 割合、回数、時間など、型を選べば同じ考え方で扱える。</li>
+      <li><b>多くの手法の土台。</b> 最尤法、AIC、ロジスティック回帰、ベイズ推定の部品になる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>成功・失敗を0と1で記録した列</td><td>割合の仮説をそのまま比べられる</td></tr>
+        <tr><td>1日の件数など、数えた値</td><td>ポアソン分布で平均の仮説を比べられる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>候補になる値が決まっている</td><td>「いつもの5%か、目標の8%か」のような問いに向く</td></tr>
+        <tr><td>少ない件数で、どちらに近いかを見たい</td><td>件数が少なくても計算でき、決めきれないことも分かる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>型を仮定する必要がある。</b> 型が外れると、比も誤る。</li>
+      <li><b>比べた中での優劣しか分からない。</b> 全部の仮説が間違っていても、どれかが一番になる。</li>
+      <li><b>事前の知識は入らない。</b> もともとありえない仮説でも、データに合えば高くなる。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>極端な値が混ざるデータ</td><td>正規分布を仮定すると、1件で結論が変わることがある</td></tr>
+        <tr><td>続けて測った時系列</td><td>1件ずつが独立でないため、比が大きく出すぎる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>候補の値が思いつかない</td><td><a href="../maximum-likelihood/guide.html">最尤法</a>で、最もよく合う値を探す</td></tr>
+        <tr><td>仮説が正しい確率を知りたい</td><td>尤度だけでは求まらない。ベイズの計算が要る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>Web</td><td>購入率が、いつもの5%のままか、8%に上がったか</td></tr>
+        <tr><td>製造</td><td>不良率が、保証した1%か、3%に悪化したか</td></tr>
+        <tr><td>コールセンター</td><td>1時間の着信数の平均が、10件か12件か</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>新しい画面を見た人の、購入の有無（0と1）</td></tr>
+        <tr><td>分かること</td><td>購入率8%の仮説が、いつもの5%より何倍よく合うか</td></tr>
+        <tr><td>使い方</td><td>比が大きければ新しい画面を採用し、小さければ試す期間を延ばす</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>決まった仮説どうしを比べたい</td><td><b>尤度</b></td></tr>
+        <tr><td>最もよく合う値を見つけたい</td><td><a href="../maximum-likelihood/guide.html">最尤法</a></td></tr>
+        <tr><td>平均が基準と違うかを調べたい</td><td><a href="../sample-mean/guide.html">標本平均</a></td></tr>
+        <tr><td>分布の形を先に見たい</td><td><a href="../density-estimation/guide.html">確率密度推定</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>比が1に近い</td><td>どちらの仮説とも言えない。件数を増やす</td></tr>
+        <tr><td>比が8倍を超える</td><td>片方の仮説がかなりよく合う、という目安</td></tr>
+        <tr><td>矛盾しない値の範囲</td><td>この中の値なら、データとよく合う（95%の幅にあたる）</td></tr>
+        <tr><td>最も合う値から、どの仮説も遠い</td><td>用意した仮説が、どれも合っていない可能性がある</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>「仮説が正しい確率」ではない。</b> 80%の尤度が0.302でも、「成功率が80%である確率が30%」という意味ではありません。</li>
+      <li><b>足しても1にならない。</b> 尤度は仮説を動かした値なので、全ての仮説の合計は1になりません。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「購入率は5%と8%のどちらに近い？」</li>
+      <li>「平均500gと505g、どちらの仮説がデータに合う？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 割合の仮説を比べる
+python references/likelihood/scripts/analyze.py visits.csv --column 購入 --dist bernoulli --values 0.05,0.08 --out results
+
+# 平均の仮説を比べる
+python references/likelihood/scripts/analyze.py weights.csv --column 重さ --dist normal --values 500,505 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--values 0.05,0.08</code></td><td>比べる仮説。平均、または割合。必ず指定する</td></tr>
+        <tr><td><code>--dist 型</code></td><td>normal（正規）、exponential（指数）、poisson（回数）、bernoulli（0と1）。省略すると値の種類から選ぶ</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>対数尤度</td><td>尤度の対数。大きい（0に近い）ほどよく合う</td></tr>
+        <tr><td>尤度比</td><td>2つの仮説の尤度の比</td></tr>
+        <tr><td>ベルヌーイ分布</td><td>成功か失敗か、2通りの結果の分布</td></tr>
+        <tr><td>ポアソン分布</td><td>一定時間に起きる回数の分布</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

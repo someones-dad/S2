@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>密度比推定の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>密度比推定</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>密度比推定は、相手のほうで何倍出やすいかを求める</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">密度比推定は、ある行が、基準のデータに比べて、もう1つのデータで何倍出やすいかを、1件ごとに求める方法です。1倍なら同じ、4倍なら相手のほうに4倍出やすい行です。</p>
+    <p>この倍率を重みに使うと、偏ったデータの集計や学習を直せます。基準にほとんどない行を見つければ、新しい種類のデータの発見にもなります。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#evaluate">結果を評価する</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li aria-current="step"><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>学習データと運用データの偏りを、重みで直したいとき</li>
+        <li>新しく現れた、これまでにない行を見つけたいとき</li>
+        <li>項目の組み合わせまで含めて、2つのデータの違いを調べたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>どの項目が違うかを、分かりやすく示したい場合（<a href="../kl-divergence/guide.html">カルバック・ライブラー情報量</a>）</li>
+        <li>2つのデータがほとんど重ならない場合</li>
+        <li>項目が数十もあるデータ（先に絞る）</li>
+      </ul></div>
+    </div>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>1件ごとの倍率、偏りを直す重み、これまでにない行の発見</td></tr>
+        <tr><td>入れるもの</td><td>同じ列を持つ2つの表</td></tr>
+        <tr><td>必要な件数の目安</td><td>それぞれ最低30件、推奨300件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。「この行は相手側に4倍多い」と伝える</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/ratio.jpg" src="assets/ratio.mp4" aria-label="学習データとこれからの客の年齢のずれを、密度比の重みで直し、購入額の見積もりを正す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 学習データと、これからの客がずれている</button></li>
+        <li><button type="button" data-t="8.0">2. 「何倍出やすいか」を、直接求める</button></li>
+        <li><button type="button" data-t="17.5">3. 比を重みにすると、分布がそろう</button></li>
+        <li><button type="button" data-t="26.5">4. 重みを付けた計算は、本当の値に近づく</button></li>
+      </ol>
+    </figure>
+    <p>2つの分布を別々に求めてから割ると、分母が小さい所の誤差がとても大きくなります。そこで、比そのものを、小さな山の足し算で直接当てはめます。このスキルでは uLSIF という方法を使います。</p>
+    <h4>設定の選び方</h4>
+    <p>山の幅と、複雑さを抑える強さは、5分割の交差検証で自動的に選びます。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>密度比と、当てはめる形</h4>
+    <div class="formula"><math display="block"><mi>r</mi><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mrow><msub><mrow><mi>p</mi></mrow><mrow><mtext>相手</mtext></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow><mrow><mrow><msub><mrow><mi>p</mi></mrow><mrow><mtext>基準</mtext></mrow></msub><mo>(</mo><mi>x</mi><mo>)</mo></mrow></mrow></mfrac><mo>≈</mo><munder><mo>∑</mo><mi>l</mi></munder><msub><mrow><mi>θ</mi></mrow><mrow><mi>l</mi></mrow></msub><mi>K</mi><mo>(</mo><mi>x</mi><mo>,</mo><msub><mrow><mi>c</mi></mrow><mrow><mi>l</mi></mrow></msub><mo>)</mo></math></div>
+    <p>本当の比との差の2乗が最も小さくなるように、山の高さ θ を決めます。この計算は、連立方程式を1回解くだけで済みます。</p>
+    <h4>計算例: 重みで平均を直す</h4>
+    <div class="scroll"><table>
+      <thead><tr><th>年代</th><th>満足度</th><th>答えた人の割合</th><th>全会員の割合</th><th>密度比（重み）</th></tr></thead>
+      <tbody>
+        <tr><td>若年</td><td>8点</td><td>40%</td><td>10%</td><td>0.25</td></tr>
+        <tr><td>中年</td><td>6点</td><td>50%</td><td>50%</td><td>1</td></tr>
+        <tr><td>高年</td><td>4点</td><td>10%</td><td>40%</td><td>4</td></tr>
+      </tbody>
+    </table></div>
+    <p>そのままの平均は 0.4 × 8 + 0.5 × 6 + 0.1 × 4 = 6.6点です。重みを掛けると 0.4 × 0.25 × 8 + 0.5 × 1 × 6 + 0.1 × 4 × 4 = 5.4点で、全会員の割合で計算した値と一致します。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>2つのデータの重なり</h4>
+    <p>基準に1件もない種類の行は、重みでは作り出せません。重なりが少ないほど、一部の行の重みが極端に大きくなります。</p>
+    <h4>実質的な件数</h4>
+    <p>重みが偏ると、実際には少ない件数で計算しているのと同じになります。レポートの「実質的な件数」が元の件数より大幅に少なければ、結果は不安定です。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>偏りを直せる。</b> 重みを付けるだけで、集計にもモデルの学習にも使える。</li>
+      <li><b>列の組み合わせまで見る。</b> 1列ずつでは同じでも、組み合わせの違いを見つける。</li>
+      <li><b>分布を求めなくてよい。</b> 難しい密度の推定を避け、比だけを求める。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数列〜十数列の、数値と少ない種類の文字の列</td><td>距離がうまく働き、比が安定する</td></tr>
+        <tr><td>2つのデータが、かなり重なっている</td><td>重みが極端にならない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>答えた人が偏ったアンケートを直す</td><td>全体の構成に合わせて集計できる</td></tr>
+        <tr><td>運用中のデータに、新しい種類の行がないかを見る</td><td>倍率の高い行から順に確かめられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>重なりのない所は直せない。</b> 基準にいない客のことは分からない。</li>
+      <li><b>端の値は低めに出やすい。</b> 件数の少ない所では、比を控えめに見積もる。</li>
+      <li><b>列が多いと弱い。</b> 数十列では、どの行も互いに遠くなり、違いを見失う。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数十以上の列がある表</td><td>先に<a href="../pca/guide.html">主成分分析</a>などで列を減らす</td></tr>
+        <tr><td>ほとんど重ならない2つのデータ</td><td>少数の行だけに重みが集まる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>どの列が変わったかを報告する</td><td><a href="../kl-divergence/guide.html">KL情報量</a>のほうが分かりやすい</td></tr>
+        <tr><td>表にない理由で偏っている</td><td>重みで直せるのは、列に表れている違いだけ</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>機械学習</td><td>学習データに重みを付け、運用先の客層に合わせて学習し直す</td></tr>
+        <tr><td>調査</td><td>回答者の偏りを直して、全体の満足度を見積もる</td></tr>
+        <tr><td>製造</td><td>正常品のデータと比べ、これまでにない製品を見つける</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>学習に使った客400人と、これから来る客300人の一覧</td></tr>
+        <tr><td>分かること</td><td>若い客が学習データに多すぎ、購入額を低く見積もっていたこと</td></tr>
+        <tr><td>使い方</td><td>重みを付けて学習し直す。重みの大きい年代は、追加でデータを集める</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>行ごとの倍率や、偏りを直す重みがほしい</td><td><b>密度比推定</b></td></tr>
+        <tr><td>どの列が違うかを知りたい</td><td><a href="../kl-divergence/guide.html">KL情報量</a></td></tr>
+        <tr><td>1つのデータの中で、変わった行を探す</td><td><a href="../isolation-forest/guide.html">Isolation Forest</a></td></tr>
+        <tr><td>時系列の、変わった時点を知りたい</td><td><a href="../changefinder/guide.html">ChangeFinder</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>違いの大きさが、偶然の範囲の中</td><td>2つのデータは同じとみなしてよい。重みは要らない</td></tr>
+        <tr><td>実質的な件数が元の半分以上</td><td>重みを付けた計算は、おおむね安定する</td></tr>
+        <tr><td>実質的な件数がとても少ない</td><td>重なりが足りない。データを集め直す</td></tr>
+        <tr><td>倍率の高い行</td><td>相手側に多く、基準に少ない種類の行。中身を確かめる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>倍率は、予測の正しさではない。</b> あくまで出やすさの比です。倍率が高い行が、異常とは限りません。</li>
+      <li><b>重みを付ければ、必ず良くなるわけではない。</b> 偏りは減りますが、ぶれは増えます。重みなしの結果とも比べます。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「アンケートの回答者の偏りを直して、満足度を出したい」</li>
+      <li>「今月のデータに、先月にはなかった種類の行はある？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 2つのファイルを比べる
+python references/density-ratio/scripts/analyze.py 学習.csv --compare 運用.csv --out results
+
+# 1つの表の中で比べる
+python references/density-ratio/scripts/analyze.py customers.csv --by 解約 --base いいえ --target はい --column 契約月数,月額 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--compare 別のファイル</code></td><td>比べる相手。先に書いたファイルが基準になる</td></tr>
+        <tr><td><code>--by 列 --base 値 --target 値</code></td><td>1つの表の中で比べるときの、区別する列と、基準・相手の値</td></tr>
+        <tr><td><code>--column 列1,列2</code></td><td>比べる列。省略すると全ての列</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>重要度重み付け</td><td>密度比を重みにして、偏りを直す方法</td></tr>
+        <tr><td>共変量シフト</td><td>入力の分布だけが、学習時と運用時で違うこと</td></tr>
+        <tr><td>uLSIF</td><td>差の2乗を最小にして、密度比を直接求める方法</td></tr>
+        <tr><td>実質的な件数</td><td>重みの偏りを考えたとき、実質何件分の情報があるか</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

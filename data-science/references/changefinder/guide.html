@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChangeFinderの仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>ChangeFinder</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>ChangeFinderは、動き方が変わった時点を見つける</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">ChangeFinderは、時系列を先頭から順に学びながら、動き方が変わった時点（変化点）を見つける方法です。水準が上がった、波が荒くなった、といった続く変化を知らせます。</p>
+    <p>1時点だけの外れと、続いている変化を見分けるために、「意外さ」の点数を2段階で計算するのが特徴です。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#model">モデルを作る</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li aria-current="step"><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>設備やサービスの調子が、いつから変わったかを知りたいとき</li>
+        <li>新しい値が届くたびに、変化を見張りたいとき</li>
+        <li>一瞬の外れではなく、続く変化だけを拾いたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>1件だけの異常を探す場合（<a href="../isolation-forest/guide.html">Isolation Forest</a>）</li>
+        <li>周期の強い系列をそのまま使う場合（先に <a href="../stl/guide.html">STL分解</a> で除く）</li>
+        <li>標準偏差の2倍に満たない、小さな変化</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#evaluate">結果を評価する</a>」の段階（運用中の精度や入力が変わった時点を見つける）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>変化点の発見、変化の前後の比較</td></tr>
+        <tr><td>入れるもの</td><td>同じ間隔で並んだ、1本の数値の列と日時</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低60時点、推奨300時点以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。「この日から水準が上がった」と伝えられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/detect.jpg" src="assets/detect.mp4" aria-label="機械の振動の記録を例に、一瞬の外れを見逃し、続く変化だけを2段階の点数で見つける動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 一瞬の外れと、続く変化を見分けたい</button></li>
+        <li><button type="button" data-t="8.0">2. 新しい値を見るたびに学び、次を予想する</button></li>
+        <li><button type="button" data-t="16.5">3. 点数をならして、もう一度学ばせる</button></li>
+        <li><button type="button" data-t="28.5">4. 変化を、少し遅れて知らせる</button></li>
+      </ol>
+    </figure>
+    <ol>
+      <li>過去の値から次の値の範囲を予想し、実際の値の意外さを点数にする。</li>
+      <li>点数を、しばらくの間の平均でならす。1時点だけの外れは薄まり、続く変化は残る。</li>
+      <li>ならした点数の動きを、もう一度同じ方法で学び、その意外さを最終の点数にする。</li>
+    </ol>
+    <p>このスキルでは、同じ性質で変化のない系列をたくさん作り、その最大の点数を基準に、しきい値を自動で決めます。知らせが出たあとに、実際に変わった時点も推定します。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>意外さの点数と、忘れながら学ぶ式</h4>
+    <div class="formula"><math display="block"><mtext>点数</mtext><mo>=</mo><mo>−</mo><mi>log</mi><mi>p</mi><mo>(</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>t</mi></mrow></msub><mo>)</mo><mo>,</mo><mtext>　</mtext><mi>μ</mi><mo>←</mo><mo>(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mo>)</mo><mi>μ</mi><mo>+</mo><mi>r</mi><msub><mrow><mi>x</mi></mrow><mrow><mi>t</mi></mrow></msub></math></div>
+    <p><i>r</i> は忘れる速さです。0.02なら、100時点前の値の重みは、いまの約13%まで減ります。</p>
+    <h4>計算例</h4>
+    <p>予想が平均50、標準偏差2のとき、51が来た意外さは1.7、56が来た意外さは6.1です。予想から離れるほど、2乗で大きくなります。</p>
+    <p>60が来たら、<i>r</i> = 0.02 の場合、平均は 0.98 × 50 + 0.02 × 60 = 50.2 に少しだけ動きます。変化が続けば、だんだん新しい水準に慣れます。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>忘れる速さ（--rate）</h4>
+    <p>小さいと、長い過去と比べるので安定しますが、最初の学習に時間がかかります。大きいと、ゆっくりした変化を見逃します。</p>
+    <h4>ならす長さ（--smooth）</h4>
+    <p>長いほど一瞬の外れに強くなりますが、知らせが遅れます。</p>
+    <h4>季節の波</h4>
+    <p>曜日の波が残っていると、波を変化と間違えます。先に<a href="../stl/guide.html">STL分解</a>で季節を除いた値を渡します。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>変化の種類を決めなくてよい。</b> 水準だけでなく、ばらつきや動き方の変化も見つける。</li>
+      <li><b>一瞬の外れに騒がない。</b> 2段階でならすので、続く変化に絞れる。</li>
+      <li><b>順に計算できる。</b> 先頭から1回通すだけなので、長い記録でも扱える。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>変化の前に、落ち着いた期間がある系列</td><td>ふだんの状態を学べる</td></tr>
+        <tr><td>数百時点以上の、センサーやアクセスの記録</td><td>しきい値が安定する</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>設備や品質の変わり目を探す</td><td>いつから変わったかが分かり、原因を調べやすい</td></tr>
+        <tr><td>運用中の予測の精度を見張る</td><td>外れ方が変わった時点で、作り直しを考えられる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>小さな変化は見逃す。</b> このスキルの試験では、標準偏差の3倍の変化は約8割見つけたが、2倍では約3割だった。</li>
+      <li><b>知らせが遅れる。</b> 続いていると分かるまで待つため。</li>
+      <li><b>最初の数十時点は判定できない。</b> ふだんの状態を学ぶ期間が要る。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>季節の波が強い系列</td><td>波の上がり下がりを変化とみなす</td></tr>
+        <tr><td>ゆっくり変わり続ける系列</td><td>慣れてしまい、変化点として出ない</td></tr>
+        <tr><td>60時点に満たない系列</td><td>学習だけで終わる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>1時点だけの異常を探す</td><td><a href="../isolation-forest/guide.html">Isolation Forest</a>や、STL分解の残りを使う</td></tr>
+        <tr><td>変化の原因を知りたい</td><td>時点しか分からない。その時期の出来事と照らし合わせる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>設備保全</td><td>振動や温度が、いつから変わったか</td></tr>
+        <tr><td>Webサービス</td><td>応答時間やアクセス数の、続く変化</td></tr>
+        <tr><td>マーケティング</td><td>施策のあと、売上の水準が変わったか</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>機械の振動の記録、400時点</td></tr>
+        <tr><td>分かること</td><td>130時点目の一瞬の外れでは騒がず、240時点目からの上昇を見つけること</td></tr>
+        <tr><td>使い方</td><td>240時点目の前後の作業記録を調べ、部品の交換が原因かを確かめる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>続く変化が、いつ始まったかを知りたい</td><td><b>ChangeFinder</b></td></tr>
+        <tr><td>1件ごとの異常を見つけたい</td><td><a href="../isolation-forest/guide.html">Isolation Forest</a></td></tr>
+        <tr><td>曜日や季節から外れた日を見つけたい</td><td><a href="../stl/guide.html">STL分解</a></td></tr>
+        <tr><td>前後の2期間の違いを、列ごとに調べたい</td><td><a href="../kl-divergence/guide.html">KL情報量</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>点数がしきい値を超えた時点</td><td>変化に気づいた時点。変化の始まりは、その少し前</td></tr>
+        <tr><td>推定した変化の時点</td><td>前後で分けたとき、最もよく説明できる時点</td></tr>
+        <tr><td>前後の平均とばらつき</td><td>何が変わったか。水準か、荒さか</td></tr>
+        <tr><td>変化点なし</td><td>はっきりした変化は見つからない。小さな変化は否定できない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>変化点は、異常とは限らない。</b> 値上げや設定の変更など、予定どおりの変化も見つかります。</li>
+      <li><b>見つからなくても、変化がない証明ではない。</b> 小さな変化や、ゆっくりした変化は見逃します。グラフも目で確かめます。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「振動の動き方が、いつ変わったか調べて」</li>
+      <li>「売上の水準が変わった日を見つけて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 変化点を探す
+python references/changefinder/scripts/analyze.py sensor.csv --column 振動 --time-col 時刻 --out results
+
+# 季節を除いた値で探す
+python references/changefinder/scripts/analyze.py results/stl.csv --column 季節を除いた値 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--time-col 日付</code></td><td>日時の列。その順に並べてから調べる</td></tr>
+        <tr><td><code>--rate 0.02</code></td><td>忘れる速さ。小さいほど、長い過去を基準にする</td></tr>
+        <tr><td><code>--order 2</code></td><td>何時点前までの値で予想するか</td></tr>
+        <tr><td><code>--smooth 15</code></td><td>点数をならす長さ。長いほど、一瞬の外れを無視する</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>変化点</td><td>動き方が変わった時点</td></tr>
+        <tr><td>自己回帰モデル</td><td>過去のいくつかの値から、次の値を予想する式</td></tr>
+        <tr><td>SDAR</td><td>古い値を少しずつ忘れながら学ぶ計算方法</td></tr>
+        <tr><td>しきい値</td><td>変化とみなす点数の境目</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

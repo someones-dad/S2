@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カーネル密度推定の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← データ分析の流れ</a>
+    <b>カーネル密度推定</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>カーネル密度推定は、小さな山を重ねて分布を描く</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">カーネル密度推定は、1件ごとに小さな山を置き、全部を足し合わせて分布の曲線を作る方法です。正規分布などの型を決めなくてよいので、山が2つある分布もそのまま表せます。</p>
+    <p>平均だけでは「ふつうの客」がいるように見えるデータでも、昼の客と夕方の客のように、別の集団が混ざっていることに気づけます。</p>
+    <!-- when: scripts/build_index.py が作る -->
+    <h3 id="when">1.2 どんなときに使うか</h3>
+    <p>データ分析の流れでは、「<a href="../../index.html#shape">分布の形をとらえる</a>」の段階で使います。</p>
+    <ol class="steps" aria-label="データ分析の流れ"><li><a href="../../index.html#know">1. 特徴</a></li><li aria-current="step"><a href="../../index.html#shape">2. 分布</a></li><li><a href="../../index.html#prepare">3. 前処理</a></li><li><a href="../../index.html#feature">4. 特徴量</a></li><li><a href="../../index.html#model">5. モデル</a></li><li><a href="../../index.html#evaluate">6. 評価</a></li><li><a href="../../index.html#decide">7. 決定</a></li></ol>
+    <div class="fit">
+      <div><b>使うとき</b><ul>
+        <li>分布に山がいくつあるかを知りたいとき</li>
+        <li>ヒストグラムが、区切り方で違って見えて困るとき</li>
+        <li>いくつかのグループの分布の形を、重ねて比べたいとき</li>
+      </ul></div>
+      <div><b>ほかの方法がよいとき</b><ul>
+        <li>とびとびの値や、種類の少ない値</li>
+        <li>データのない範囲まで、式で延ばして見積もりたい場合（<a href="../maximum-likelihood/guide.html">最尤法</a>）</li>
+      </ul></div>
+    </div>
+    <p>次の段階でも役立ちます: 「<a href="../../index.html#prepare">前処理をする</a>」の段階（山が2つあるなど、分けて扱うべき集団が混ざっていないかを見る）。</p>
+    <!-- /when -->
+    <h3 id="overview-2">1.3 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>なめらかな分布の曲線、山の数と位置、グループの形の比較</td></tr>
+        <tr><td>入れるもの</td><td>数値の列</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低20件、推奨200件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。曲線を見れば、集まっている所が分かる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/kernels.jpg" src="assets/kernels.mp4" aria-label="8人の来店時刻に山を置いて足し、幅を選び、昼と夕方の2つの山を見つける動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 1件ごとに、小さな山を置いて足す</button></li>
+        <li><button type="button" data-t="10.0">2. 山の幅を変えると、見え方が変わる</button></li>
+        <li><button type="button" data-t="21.5">3. 平均だけでは見えない、2つの山が分かる</button></li>
+      </ol>
+    </figure>
+    <p>置く山の形をカーネル、山の幅を帯域幅と呼びます。形は結果にほとんど影響せず、幅がほぼ全てを決めます。</p>
+    <h4>幅の決め方</h4>
+    <p>1件を隠し、残りで作った曲線がその1件をどれだけ言い当てるかを計算します。全件で繰り返し、点数が最も高い幅を選びます。狭すぎる幅は、隠した値の所に山がなく、点が下がります。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>カーネル密度推定の式</h4>
+    <p><i>h</i> が幅、<i>K</i> が山の形（標準正規分布）です。</p>
+    <div class="formula"><math display="block"><mover><mi>f</mi><mo>^</mo></mover><mo>(</mo><mi>x</mi><mo>)</mo><mo>=</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mrow><mi>n</mi><mi>h</mi></mrow></mrow></mfrac><munder><mo>∑</mo><mi>i</mi></munder><mi>K</mi><mo>(</mo><mfrac><mrow><mrow><mi>x</mi><mo>−</mo><msub><mrow><mi>x</mi></mrow><mrow><mi>i</mi></mrow></msub></mrow></mrow><mrow><mi>h</mi></mrow></mfrac><mo>)</mo></math></div>
+    <h4>計算例</h4>
+    <p>データが 1、2、4 の3件で、幅を1とします。<i>x</i> = 2 の密度は、それぞれの山の、その場所での高さを足して3で割ります。</p>
+    <p>離れ具合は 1、0、2 なので、高さは 0.242、0.399、0.054 です。合計 0.695 を3で割り、約0.232 になります。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>帯域幅</h4>
+    <p>幅が広いと山がつながり、狭いと偶然のでこぼこが山に見えます。山の数を伝える前に、幅を変えても同じ数かを確かめます。</p>
+    <h4>端の扱い</h4>
+    <p>0未満がありえない値では、0の近くの山が負の側へはみ出します。下限を指定すると、はみ出した分を折り返して直します。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>型を決めなくてよい。</b> 偏った形や、複数の山をそのまま表せる。</li>
+      <li><b>箱の区切りに左右されない。</b> ヒストグラムのように、区切りの位置で形が変わらない。</li>
+      <li><b>グループを重ねて比べやすい。</b> 曲線なので、いくつか重ねても見やすい。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数百件以上ある、細かい数値の列</td><td>なめらかな曲線を安定して作れる</td></tr>
+        <tr><td>複数の集団が混ざったデータ</td><td>山の数と位置から、混ざっていることに気づける</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>分析の最初に、形を確かめる</td><td>この先で使う手法の前提が合うかが分かる</td></tr>
+        <tr><td>グループの違いを見せる</td><td>平均の差だけでなく、形の違いも伝わる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>データの外側を予測できない。</b> 最大値より大きい値の確率は、ほとんど0になる。</li>
+      <li><b>幅で印象が変わる。</b> 決め方を示さないと、都合のよい形に見せられる。</li>
+      <li><b>少ない件数では、偶然の山が出る。</b> 小さな山を、意味のある集団と間違えやすい。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数十件に満たないデータ</td><td>1件ごとの山が見えてしまう</td></tr>
+        <tr><td>整数など、とびとびの値</td><td>値と値の間にも出やすさがあるように見える</td></tr>
+        <tr><td>0がとても多いデータ</td><td>0の所に鋭い山ができ、残りの形がつぶれる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>裾の確率を正確に知りたい</td><td><a href="../maximum-likelihood/guide.html">最尤法</a>で型を当てはめる</td></tr>
+        <tr><td>1件ごとに、どちらの山かを決めたい</td><td><a href="../kmeans/guide.html">k-means</a>などのグループ分けを使う</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>飲食店</td><td>来店時刻の山と、人手を増やす時間帯</td></tr>
+        <tr><td>Web</td><td>滞在時間の分布と、すぐ帰る客の集まり</td></tr>
+        <tr><td>製造</td><td>寸法の山が2つあれば、機械ごとのずれを疑う</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>300人の来店時刻</td></tr>
+        <tr><td>分かること</td><td>12時台と19時ごろの2つの山があり、平均の15時台は実は空いていること</td></tr>
+        <tr><td>使い方</td><td>平均を基準にした人員配置をやめ、2つの山に合わせてシフトを組む</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>形と山の数を見たい</td><td><b>カーネル密度推定</b></td></tr>
+        <tr><td>式で表し、裾の確率も知りたい</td><td><a href="../maximum-likelihood/guide.html">最尤法</a></td></tr>
+        <tr><td>どちらがよいかも含めて選びたい</td><td><a href="../density-estimation/guide.html">確率密度推定</a></td></tr>
+        <tr><td>2つの分布の違いを数にしたい</td><td><a href="../kl-divergence/guide.html">KL情報量</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>山が1つ</td><td>平均や中央値を「ふつうの値」として使ってよい</td></tr>
+        <tr><td>山が2つ以上</td><td>別の集団が混ざっている可能性。分ける列を探す</td></tr>
+        <tr><td>幅を変えると山の数が変わる</td><td>山は偶然かもしれない。件数を増やして確かめる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <ul>
+      <li><b>山が2つなら、必ず2種類の集団とは限らない。</b> 件数が少なければ、偶然でも山はできます。分ける理由になる列があるかを確かめます。</li>
+      <li><b>縦軸は、件数でも確率でもない。</b> 面積が1になるように調整した密度です。高さは、比べるためだけに見ます。</li>
+    </ul>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「来店時刻の分布に、山がいくつあるか調べて」</li>
+      <li>「曜日ごとに、所要時間の分布を重ねて見せて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>元の表をそのまま渡します。データ変換は要りません。自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 分布と山の数
+python references/kernel-density/scripts/analyze.py data.csv --column 来店時刻 --out results
+
+# グループを重ねる
+python references/kernel-density/scripts/analyze.py data.csv --column 所要時間 --by 曜日 --lower 0 --out results</code></pre>
+    <div class="scroll key"><table>
+      <thead><tr><th>設定</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>--by 列</code></td><td>グループごとの曲線を重ねる</td></tr>
+        <tr><td><code>--width 値</code></td><td>帯域幅。省略すると自動で選ぶ</td></tr>
+        <tr><td><code>--lower 0</code></td><td>ありえない値の下限。時間や金額なら0</td></tr>
+        <tr><td><code>--where 列=値</code></td><td>行を絞る（例: 店舗=渋谷店）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>カーネル</td><td>1件ごとに置く、山の形</td></tr>
+        <tr><td>帯域幅</td><td>山の幅。曲線のなめらかさを決める</td></tr>
+        <tr><td>1件抜き</td><td>1件を隠して残りで作り、隠した1件で確かめる方法</td></tr>
+        <tr><td>多峰性</td><td>山が2つ以上あること</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>
