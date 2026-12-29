@@ -28,6 +28,8 @@ def show_methods() -> None:
 
 def judge(spec: dict, task: str | None, rows: int, series: bool) -> tuple[str, list[str]]:
     """method.json の要件とデータを照合し、判定と理由を返す。"""
+    if "sequence" in spec["tasks"]:  # 文字列を別の文字列に変換する手法
+        return "文字列", []
     if spec["input"] is None:  # 表から学ばず、最適な決め方を計算する手法
         return "計算", []
     if spec["requires_target"] != (task is not None):
@@ -46,7 +48,8 @@ def judge(spec: dict, task: str | None, rows: int, series: bool) -> tuple[str, l
 
 TASKS = {"regression": "数値の予測", "binary": "2分類", "multiclass": "多クラス分類",
          "clustering": "グループ分け", "dimension_reduction": "変数の要約", "anomaly": "異常の発見", "forecast": "時系列のこの先の予測",
-         "optimize": "制約の中での最適な組み合わせ", "sequential": "順に決める問題の最適な決め方"}
+         "optimize": "制約の中での最適な組み合わせ", "sequential": "順に決める問題の最適な決め方",
+         "sequence": "文字列の変換"}
 MAX_COLUMNS = 40  # 表示する列の上限。出力が長くなりすぎるのを防ぐ
 
 
@@ -126,17 +129,22 @@ def main() -> None:
             if share.min() < 0.05:
                 print("注意: 少数クラスが5%未満です。正解率だけで判断しないでください。")
 
+    # 目的変数が、ほとんど重複しない文字列なら、分類ではなく文字列の変換とみなす
+    texts = df is not None and y is not None and not pd.api.types.is_numeric_dtype(y) and y.nunique() > max(50, .2 * len(y))
+    if texts:
+        print("注意: 目的変数はほとんどが違う文字列で、分類には向きません。文字列の変換なら transformer を使います。")
     judged = [(spec, *judge(spec, task, rows, series)) for spec in ds.load_methods().values()]
     print("\n手法の候補:")
     for spec, verdict, reasons in sorted(judged, key=lambda item: item[1] != "適合"):
-        if verdict in ("適合", "注意"):
+        if verdict in ("適合", "注意") and not texts:
             print(f"- [{verdict}] {spec['id']}: 向く={'、'.join(spec['good_for'])} / 不向き={'、'.join(spec['not_for'])}"
                   + (f" / {'、'.join(reasons)}" if reasons else ""))
     rejected = [f"{spec['id']}（{'、'.join(reasons)}）" for spec, verdict, reasons in judged if verdict == "不適"]
-    if rejected:
+    if rejected and not texts:
         print("- [不適]", "、".join(rejected))
     others = [f"{spec['id']}（{'・'.join(TASKS[t] for t in spec['tasks'])}）" for spec, verdict, _ in judged if verdict == "対象外"]
     print("- 予測ではなく、最適な決め方を求めるなら:", "、".join(spec["id"] for spec, verdict, _ in judged if verdict == "計算"))
+    print("- 文字列を別の文字列に変換するなら（入力と正解の組が必要）:", "、".join(spec["id"] for spec, verdict, _ in judged if verdict == "文字列"))
     if others:
         print("- 目的変数を使わない別目的の手法:" if task else "- 目的変数（予測したい列）を決めれば使える手法:", "、".join(others))
 

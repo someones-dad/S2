@@ -29,7 +29,7 @@ references/<手法id>/
 | `dtype` | `float32` / `float64` | 深層学習は `float32`、それ以外は `float64` |
 
 これ以外の形が必要な手法では、先に `convert.py` を拡張する。
-データから学ばず、問題の定義から計算する手法（最適化など）は `input` を `null` にし、`min_rows` は書かない。変換を通さず、`scripts/solve.py` が元の表を直接読む。
+データから学ばず、問題の定義から計算する手法（最適化など）や、文字列を直接読む手法（transformer）は `input` を `null` にし、`min_rows` は書かない。変換を通さず、手法のプログラム（`scripts/solve.py` や `train.py`）が元の表を直接読む。
 
 ## 2. 解析プログラム
 
@@ -45,6 +45,7 @@ references/<手法id>/
 
 - `scripts/video_kit.py` の `Movie` に場面を並べて作る。`references/lightgbm/scripts/make_videos.py` が見本。
 - 図は模式図より、小さなデータで実際に計算した結果を描く。1場面で伝えることは1つにする。
+- 動画にしにくい全体図や比較は、静止図にして `<figure class="figure">` で載せる。見本は `references/transformer/scripts/make_figures.py`。
 - 場面ボタンは、動画を作ると `guide.html` に自動で入る。空の `<ol class="chapters">` を置いておく。
 - `guide.html` は `references/lightgbm/guide.html` を写して書き換える。体裁は `assets/guide.css` を共有する。
 - 表題（`h2` と `h3`）は、文言も順番も全手法で同じにする。一覧は `scripts/check_skill.py` の `HEADINGS`。手法ごとの小見出しは `h4` にする。

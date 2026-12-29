@@ -346,7 +346,7 @@ def convert(args) -> dict:
         method = ds.get_method(args.method)
         spec, method_id = method["input"], method["id"]
         if spec is None:
-            ds.fail(f"{method_id} に変換は要りません。元の表を、同手法の scripts/solve.py にそのまま渡してください。")
+            ds.fail(f"{method_id} に変換は要りません。元の表を、同手法のプログラムにそのまま渡してください（使い方は、同手法の REFERENCE.md）。")
         if spec["layout"] == "series_2d":
             return series.convert(args, spec, warnings_list, to_datetime, to_number, infer_kind)
         if args.freq or args.aggregate:

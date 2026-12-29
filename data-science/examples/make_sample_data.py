@@ -33,6 +33,20 @@ def write_classic(out: Path) -> None:
         df.to_csv(out / f"{name}.csv", index=False)
 
 
+def write_dates(out: Path, n: int = 5000) -> None:
+    rng = np.random.default_rng(1)  # ほかのデータの乱数に影響しないよう、別に用意する
+    days = pd.Timestamp("1989-01-08") + pd.to_timedelta(rng.integers(0, 15300, n), unit="D")
+    rows = []
+    for day, style in zip(days, rng.integers(0, 8, n)):
+        y, m, d = day.year, day.month, day.day
+        reiwa = day >= pd.Timestamp("2019-05-01")
+        era = y - 2018 if reiwa else y - 1988
+        rows.append(([f"{'令和' if reiwa else '平成'}{'元' if era == 1 else era}年{m}月{d}日", f"{'R' if reiwa else 'H'}{era}.{m}.{d}",
+                      f"{y}年{m}月{d}日", f"{y}/{m}/{d}", f"{y}{m:02d}{d:02d}", f"{y}.{m:02d}.{d:02d}",
+                      f"{day:%b} {d}, {y}", f"{d} {day:%B} {y}"][style], f"{y}-{m:02d}-{d:02d}"))
+    pd.DataFrame(rows, columns=["元の表記", "標準の表記"]).to_csv(out / "dates.csv", index=False)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("使い方: python make_sample_data.py 出力フォルダ")
@@ -89,7 +103,10 @@ def main() -> None:
                   "重み": rng.integers(1, 5, 12)}).to_csv(out / "jobs.csv", index=False)
     pd.DataFrame({"場所": ["本社", *(f"訪問先{i + 1:02d}" for i in range(24))], "x": rng.uniform(0, 100, 25).round(1),
                   "y": rng.uniform(0, 100, 25).round(1)}).to_csv(out / "places.csv", index=False)
-    # 5. 機械学習の定番データ
+    # 5. 文字列の変換（Transformer）: いろいろな書き方の日付を、決まった書き方にそろえる
+    write_dates(out)
+
+    # 6. 機械学習の定番データ
     write_classic(out)
     print("作成しました:", ", ".join(sorted(p.name for p in out.glob("*") if p.is_file())), "→", out.resolve())
 

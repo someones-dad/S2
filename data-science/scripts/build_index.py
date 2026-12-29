@@ -10,9 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TASKS = {"regression": "数値の予測", "binary": "2つに分類", "multiclass": "3つ以上に分類",
          "clustering": "似たものどうしのグループ分け", "dimension_reduction": "多くの変数の要約", "anomaly": "異常の候補探し", "forecast": "時系列のこの先の予測",
-         "optimize": "制約の中での最適な組み合わせ", "sequential": "順に決める問題の最適な決め方"}
+         "optimize": "制約の中での最適な組み合わせ", "sequential": "順に決める問題の最適な決め方",
+         "sequence": "文字列を、別の文字列に変換"}
 GROUPS = {"数値の予測・分類": {"regression", "binary", "multiclass"}, "時系列の予測": {"forecast"},
-          "グループ分け・要約・異常の発見": {"clustering", "dimension_reduction", "anomaly"}, "最適な決め方を求める": {"optimize", "sequential"}}
+          "グループ分け・要約・異常の発見": {"clustering", "dimension_reduction", "anomaly"}, "文字列の変換": {"sequence"},
+          "最適な決め方を求める": {"optimize", "sequential"}}
 
 
 def entry(folder: Path, title: str, summary: str, details: str = "") -> str:

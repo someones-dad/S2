@@ -1,0 +1,18 @@
+{
+  "id": "transformer",
+  "name": "Transformer（Attention Is All You Need）",
+  "summary": "文の中の関係のある言葉に注意を向けて読み、別の文字列に書き直す手法。対話AIの土台になった。",
+  "tasks": [
+    "sequence"
+  ],
+  "requires_target": true,
+  "good_for": [
+    "入力と正しい出力の文字列が、数千組ある表",
+    "日付・品名・住所などの、書き方の統一や変換"
+  ],
+  "not_for": [
+    "数値の列が並ぶ表の予測（lightgbm など）",
+    "自由な文章の翻訳や要約（学習済みの大きなモデルが必要）"
+  ],
+  "input": null
+}
