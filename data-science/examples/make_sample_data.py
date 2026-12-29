@@ -1,4 +1,6 @@
-"""動作確認用のサンプルを作る。値は全て乱数による架空のデータ。
+"""動作確認用のサンプルを作る。乱数による架空のデータと、機械学習でよく使われる定番データを書き出す。
+
+定番データ（iris, wine, breast_cancer, diabetes, digits）は scikit-learn に付属しており、ダウンロードは要らない。
 
 例: python make_sample_data.py 出力フォルダ
 """
@@ -8,6 +10,27 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from sklearn import datasets
+
+CELL = ["半径", "きめ", "周囲長", "面積", "なめらかさ", "緻密さ", "くぼみの深さ", "くぼみの数", "対称性", "フラクタル次元"]
+CLASSIC = {  # データ名: (特徴量の列名, 目的変数の列名, 分類名。数値の予測なら None)
+    "iris": (["がく片の長さ", "がく片の幅", "花びらの長さ", "花びらの幅"], "品種", ["セトサ", "バーシカラー", "バージニカ"]),
+    "wine": (["アルコール", "リンゴ酸", "灰分", "灰分のアルカリ度", "マグネシウム", "総フェノール", "フラバノイド", "非フラバノイドフェノール",
+              "プロアントシアニン", "色の濃さ", "色相", "OD280/OD315", "プロリン"], "種類", ["種類A", "種類B", "種類C"]),
+    "breast_cancer": ([f"{name}_{kind}" for kind in ("平均", "標準誤差", "最悪値") for name in CELL], "診断", ["悪性", "良性"]),
+    "diabetes": (["年齢", "性別コード", "BMI", "平均血圧", "総コレステロール", "LDL", "HDL", "総コレステロールとHDLの比", "中性脂肪（対数）", "血糖値"],
+                 "1年後の進行度", None),
+    "digits": ([f"画素_{row}_{column}" for row in range(8) for column in range(8)], "数字", [f"数字{i}" for i in range(10)]),
+}
+
+
+def write_classic(out: Path) -> None:
+    for name, (columns, target, classes) in CLASSIC.items():
+        # diabetes は標準化済みの値が既定なので、元の単位の値を選ぶ
+        data = getattr(datasets, f"load_{name}")(**({"scaled": False} if name == "diabetes" else {}))
+        df = pd.DataFrame(data.data, columns=columns)
+        df[target] = data.target if classes is None else np.array(classes)[data.target]
+        df.to_csv(out / f"{name}.csv", index=False)
 
 
 def main() -> None:
@@ -66,6 +89,8 @@ def main() -> None:
                   "重み": rng.integers(1, 5, 12)}).to_csv(out / "jobs.csv", index=False)
     pd.DataFrame({"場所": ["本社", *(f"訪問先{i + 1:02d}" for i in range(24))], "x": rng.uniform(0, 100, 25).round(1),
                   "y": rng.uniform(0, 100, 25).round(1)}).to_csv(out / "places.csv", index=False)
+    # 5. 機械学習の定番データ
+    write_classic(out)
     print("作成しました:", ", ".join(sorted(p.name for p in out.glob("*") if p.is_file())), "→", out.resolve())
 
 
