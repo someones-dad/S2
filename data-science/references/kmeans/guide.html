@@ -10,22 +10,39 @@
 <div class="page">
   <nav aria-label="目次">
     <a href="../../index.html">← 解説一覧</a>
-    <b>k-meansの仕組み</b>
-    <a href="#steps">分け方の手順</a>
-    <a href="#choose">グループの数を決める</a>
-    <a href="#limits">前処理と苦手な形</a>
-    <a href="#fit">向くデータ・向かないデータ</a>
-    <a href="#read">結果の読み方</a>
-    <a href="#run">このスキルでの実行</a>
-    <a href="#words">用語</a>
+    <b>k-means</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
   </nav>
   <main>
     <h1>k-meansは、近いものどうしを同じグループにまとめる</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">k-meansは、似たデータどうしを、決めた数のグループに分ける手法です。「うちの顧客にはどんなタイプがいるか」のように、正解がない問いに使います。</p>
     <p>予測の手法と違い、「解約した・しない」のような正解の列は使いません。このような手法を「教師なし学習」と呼びます。</p>
-    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>似たものどうしのグループ分け</td></tr>
+        <tr><td>正解データ</td><td>不要</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低50件、推奨200件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。グループごとの平均で、特徴を説明できる</td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="steps">割り当てと移動を、交互に繰り返す</h2>
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>割り当てと移動を、交互に繰り返す</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/steps.jpg" src="assets/steps.mp4" aria-label="3つの仮の中心から始め、割り当てと中心の移動を繰り返してグループが決まる動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -37,9 +54,19 @@
         <li><button type="button" data-t="29.6">6. 動かなくなったら完成</button></li>
       </ol>
     </figure>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>小さくしたい値</h4>
     <p>小さくしたいのは、各点から自分のグループの中心までの距離の2乗の合計です。「割り当て」でも「移動」でもこの値は増えないため、必ずどこかで落ち着きます。ただし、最良の分け方に落ち着くとは限らないので、最初の位置を変えて何度も試します。</p>
-
-    <h2 id="choose">グループの数を決める</h2>
+    <p>式で書くと次のとおりです。<i>x</i> は1つのデータ、<i>μ<sub>k</sub></i> はグループ <i>k</i> の中心です。</p>
+    <div class="formula"><math display="block"><munder><mo>∑</mo><mi>k</mi></munder><munder><mo>∑</mo><mrow><mi>x</mi><mo>∈</mo><mi>k</mi></mrow></munder><msup><mrow><mo stretchy="false">‖</mo><mi>x</mi><mo>−</mo><msub><mi>μ</mi><mi>k</mi></msub><mo stretchy="false">‖</mo></mrow><mn>2</mn></msup></math></div>
+    <p>たとえば、1つのグループの値が2、4、6なら、中心は4で、合計は (2 − 4)² + (4 − 4)² + (6 − 4)² = 8 です。</p>
+    <h4>まとまりの良さ（シルエット係数）</h4>
+    <p>シルエット係数は、1点ごとに次の式で求め、全体で平均します。<i>a</i> は同じグループの点までの平均距離、<i>b</i> は最も近い別のグループの点までの平均距離です。</p>
+    <div class="formula"><math display="block"><mi>s</mi><mo>=</mo><mfrac><mrow><mi>b</mi><mo>−</mo><mi>a</mi></mrow><mrow><mi>max</mi><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></mfrac></math></div>
+    <h4>計算例</h4>
+    <p>同じグループまでの平均が2、隣のグループまでの平均が8なら、(8 − 2) ÷ 8 = 0.75 で、よく分かれています。平均が5と6なら、(6 − 5) ÷ 6 = 0.17 で、境目があいまいです。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>グループの数を決める</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/choose.jpg" src="assets/choose.mp4" aria-label="グループの数を2から8まで変え、シルエット係数で比べる動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -49,13 +76,8 @@
         <li><button type="button" data-t="22.1">4. 最も高い数を選ぶ</button></li>
       </ol>
     </figure>
-    <p>シルエット係数は、1点ごとに次の式で求め、全体で平均します。<i>a</i> は同じグループの点までの平均距離、<i>b</i> は最も近い別のグループの点までの平均距離です。</p>
-    <div class="formula"><math display="block"><mi>s</mi><mo>=</mo><mfrac><mrow><mi>b</mi><mo>−</mo><mi>a</mi></mrow><mrow><mi>max</mi><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">)</mo></mrow></mfrac></math></div>
-    <h3>計算例</h3>
-    <p>同じグループまでの平均が2、隣のグループまでの平均が8なら、(8 − 2) ÷ 8 = 0.75 で、よく分かれています。平均が5と6なら、(6 − 5) ÷ 6 = 0.17 で、境目があいまいです。</p>
     <p>数字が最良の数と、使いやすい数は違うことがあります。担当者が4人なら4グループのほうが役立つかもしれません。値が大きく変わらないなら、使い道を優先して構いません。</p>
-
-    <h2 id="limits">前処理と、苦手な形</h2>
+    <h4>前処理と、苦手な形</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/limits.jpg" src="assets/limits.mp4" aria-label="大きさをそろえないと誤った分け方になる例と、三日月形を分けられない例の動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -67,21 +89,94 @@
     </figure>
     <p>k-meansは距離だけで判断するため、<b>どの列を入れるかが結果を決めます</b>。顧客の行動で分けたいなら、行動を表す列だけを入れ、IDや住所のような関係のない列は外します。同じ意味の列が何本もあると、その意味が重く数えられます。</p>
 
-    <h2 id="fit">向くデータ・向かないデータ</h2>
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>分かりやすい。</b> グループの平均を見れば、特徴を言葉にできる。</li>
+      <li><b>速い。</b> 件数が多くても短時間で終わる。</li>
+      <li><b>全員を分けられる。</b> どのデータも必ずどこかのグループに入るため、施策を割り当てやすい。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
     <div class="scroll"><table>
-      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
       <tbody>
-        <tr><td>購入回数・金額・利用時間など、数値が中心</td><td>向く</td><td>距離に意味がある</td></tr>
-        <tr><td>大まかなタイプ分けをして、施策を変えたい</td><td>向く</td><td>グループの平均で特徴を説明できる</td></tr>
-        <tr><td>カテゴリが中心</td><td>不向き</td><td>0/1の列どうしの距離には、あまり意味がない</td></tr>
-        <tr><td>細長い形、大きさが極端に違うグループ</td><td>不向き</td><td>中心からの近さで分けるため、途中で切ってしまう。<a href="../hdbscan/guide.html">HDBSCAN</a>が合う</td></tr>
-        <tr><td>外れ値が多い</td><td>注意</td><td>数件の外れ値だけで1グループになることがある。先に <a href="../isolation-forest/guide.html">異常検知</a>で確認する</td></tr>
-        <tr><td>正解の列がある</td><td>不向き</td><td>当てたいものが決まっているなら、分類の手法を使う</td></tr>
+        <tr><td>購入回数・金額・利用時間など、数値が中心の表</td><td>距離に意味がある</td></tr>
+        <tr><td>丸く、同じくらいの大きさにまとまるデータ</td><td>中心からの近さで分ける方法と合う</td></tr>
+        <tr><td>件数の多い表</td><td>計算が軽い</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>大まかなタイプ分けをして、施策を変えたい</td><td>グループの平均で特徴を説明できる</td></tr>
+        <tr><td>グループの数が決まっている</td><td>担当者や施策の数に合わせて、数を指定できる</td></tr>
+        <tr><td>新しいデータも、同じ基準で分けたい</td><td>最も近い中心に割り当てるだけで済む</td></tr>
       </tbody>
     </table></div>
 
-    <h2 id="read">結果の読み方</h2>
-    <div class="note"><p>k-meansは、まとまりがないデータでも必ず分けます。「分かれた」ことは、タイプが実在する証拠にはなりません。</p></div>
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>数を先に決める必要がある。</b> 良い数は、データだけでは1つに決まらないことが多い。</li>
+      <li><b>まとまりがなくても分ける。</b> 「分かれた」ことは、タイプが実在する証拠にならない。</li>
+      <li><b>外れ値に弱い。</b> 数件の極端な値が、中心を引っ張ったり、1グループになったりする。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>カテゴリが中心の表</td><td>0/1の列どうしの距離には、あまり意味がない</td></tr>
+        <tr><td>細長い形や、大きさが極端に違うまとまり</td><td>中心からの近さで分けるため、途中で切ってしまう。<a href="../hdbscan/guide.html">HDBSCAN</a>が合う</td></tr>
+        <tr><td>外れ値が多い表</td><td>数件の外れ値だけで1グループになることがある。先に<a href="../isolation-forest/guide.html">Isolation Forest</a>で確認する</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>正解の列がある</td><td>当てたいものが決まっているなら、分類の手法を使う</td></tr>
+        <tr><td>タイプが本当にあるかを確かめたい</td><td>必ず分けてしまうため、判定や安定度と合わせて見る必要がある</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>小売・EC</td><td>買い方の似た顧客に分け、案内する内容を変える</td></tr>
+        <tr><td>店舗運営</td><td>客層や売れ方の似た店舗に分け、品ぞろえをそろえる</td></tr>
+        <tr><td>Webサービス</td><td>使い方の似た利用者に分け、必要な機能を考える</td></tr>
+        <tr><td>商品管理</td><td>売れ方の似た商品に分け、在庫の持ち方を決める</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>顧客ごとの来店回数、1回あたりの購入額、最後の購入からの日数</td></tr>
+        <tr><td>分かること</td><td>「よく来るが少額」「たまに来て高額」のようなグループと、その人数</td></tr>
+        <tr><td>使い方</td><td>グループごとに、クーポンや案内の内容を変えて反応を比べる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>全員を、決めた数のグループに分けたいときに選びます。HDBSCANとの違いは、<a href="../hdbscan/guide.html">HDBSCAN</a>の解説の「6. 他の手法との使い分け」に動画があります。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>全員をどこかのグループに入れたい</td><td><b>k-means</b></td></tr>
+        <tr><td>形がいびつ、外れ値がある、数が見当もつかない</td><td><a href="../hdbscan/guide.html">HDBSCAN</a></td></tr>
+        <tr><td>変数が多く、先に整理したい</td><td><a href="../pca/guide.html">主成分分析</a></td></tr>
+        <tr><td>他と違うものだけを見つけたい</td><td><a href="../isolation-forest/guide.html">Isolation Forest</a></td></tr>
+        <tr><td>当てたい正解の列がある</td><td><a href="../lightgbm/guide.html">LightGBM</a>などの分類</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
     <p>そこで、このスキルは2つの点を確かめて判定を出します。</p>
     <div class="scroll"><table>
       <thead><tr><th>確認すること</th><th>方法</th><th>読み方</th></tr></thead>
@@ -91,9 +186,18 @@
       </tbody>
     </table></div>
     <p>次に「各グループの特徴」の図を見ます。全体の平均から離れている変数（色の濃いところ）が、そのグループの個性です。グループの番号は件数の多い順で、優劣ではありません。</p>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>k-meansは、まとまりがないデータでも必ず分けます。「分かれた」ことは、タイプが実在する証拠にはなりません。</p></div>
 
-    <h2 id="run">このスキルでの実行</h2>
-    <p>Claudeに「顧客をタイプ分けして」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「顧客をタイプ分けして」</li>
+      <li>「店舗を4つのグループに分けて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
 <pre><code># 1. 手法が求める形に変換する
 python references/data-conversion/scripts/convert.py data.csv --method kmeans --out prepared
 
@@ -105,7 +209,7 @@ python references/kmeans/scripts/predict.py new.csv --model results --out output
     <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
     <p>グループの数を指定するときは、2のコマンドに <code>--k 4</code> のように付けます。</p>
 
-    <h2 id="words">用語</h2>
+    <h2 id="words">9. 用語</h2>
     <div class="scroll"><table>
       <thead><tr><th>用語</th><th>意味</th></tr></thead>
       <tbody>

@@ -10,21 +10,39 @@
 <div class="page">
   <nav aria-label="目次">
     <a href="../../index.html">← 解説一覧</a>
-    <b>HDBSCANの仕組み</b>
-    <a href="#density">分け方の手順</a>
-    <a href="#compare">k-meansとの違い</a>
-    <a href="#fit">向くデータ・向かないデータ</a>
-    <a href="#read">結果の読み方</a>
-    <a href="#run">このスキルでの実行</a>
-    <a href="#words">用語</a>
+    <b>HDBSCAN</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
   </nav>
   <main>
     <h1>HDBSCANは、混んでいる場所をグループとみなす</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">HDBSCANは、点が密集している場所を見つけてグループにする手法です。グループの数を決める必要がなく、どこにも属さない点は「外れ値」として分けます。</p>
     <p>正解の列は使いません。<a href="../kmeans/guide.html">k-means</a>と同じ目的の手法で、得意な形が違います。</p>
-    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>似たものどうしのグループ分け、外れ値の切り分け</td></tr>
+        <tr><td>正解データ</td><td>不要</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低100件、推奨300件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。グループの特徴は平均で示せるが、境目の理由は説明しにくい</td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="density">混み具合を測り、近い点からつなぐ</h2>
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>混み具合を測り、近い点からつなぐ</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/density.jpg" src="assets/density.mp4" aria-label="点のまわりの混み具合を測り、つなぐ距離を広げて、長く残ったまとまりをグループにする動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -34,13 +52,101 @@
         <li><button type="button" data-t="22.1">4. 長く残ったまとまりを、グループとする</button></li>
       </ol>
     </figure>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>点どうしの遠さの式</h4>
     <p>点 <i>a</i> と <i>b</i> の遠さは、普通の距離 <i>d</i> と、それぞれの混み具合の半径 <i>r</i> のうち、最も大きいもので決めます。</p>
     <div class="formula"><math display="block"><mi>遠さ</mi><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">)</mo><mo>=</mo><mi>max</mi><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mo>,</mo><mi>r</mi><mo stretchy="false">(</mo><mi>b</mi><mo stretchy="false">)</mo><mo>,</mo><mi>d</mi><mo stretchy="false">(</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo></math></div>
-    <h3>計算例</h3>
+    <h4>計算例</h4>
     <p>2点の距離が1でも、片方がまばらな場所にいて半径が4なら、遠さは4です。まばらな点は遠くにあるものとして扱われるため、2つのまとまりの間に点が少し散らばっていても、橋のようにつながるのを防げます。</p>
     <p>動画の最後では、まとまりの数が続く長さで説明しました。実際の計算では、まとまりごとに「どれだけ広い範囲の密度で、何点が残り続けたか」を合計し、その値が大きいものを選びます。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>ポイント</th><th>影響</th><th>このスキルでの扱い</th></tr></thead>
+      <tbody>
+        <tr><td>グループとみなす最小の件数</td><td>小さいと細かく分かれ、大きいと小さなグループを見落とす</td><td>全体の1・2・5・10%から、まとまりの強さが最大のものを選ぶ</td></tr>
+        <tr><td>混み具合を測る点の数</td><td>多いほど、まばらな点が外れ値になりやすい</td><td>最小の件数に合わせて、3〜15点の間で決める</td></tr>
+        <tr><td>使う列</td><td>関係のない列が混ざると、密集がぼやける</td><td>使う列は、人が選ぶ</td></tr>
+      </tbody>
+    </table></div>
+    <p>数値の大きさが違う列は、変換のときに標準化してそろえています。</p>
 
-    <h2 id="compare">k-meansとの違い</h2>
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>数を決めなくてよい。</b> 密集している場所の数が、そのままグループの数になる。</li>
+      <li><b>形を選ばない。</b> 細長い形や曲がった形、大きさの違うものも見つけられる。</li>
+      <li><b>外れ値を分けられる。</b> 無理にどこかへ入れないため、グループの特徴がゆがみにくい。</li>
+      <li><b>「ない」と言える。</b> まとまりがなければ、グループを作らないことが多い。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>位置情報や、測定値の分布</td><td>形の決まっていない密集を見つけられる</td></tr>
+        <tr><td>外れ値が混ざっている表</td><td>外れ値を除いて、グループの特徴を見られる</td></tr>
+        <tr><td>数値が中心で、変数が十数個までの表</td><td>点の混み具合を正しく測れる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>グループの数が見当もつかない</td><td>数を指定せずに始められる</td></tr>
+        <tr><td>自然なまとまりが本当にあるかを確かめたい</td><td>密集のないデータと比べて判定する</td></tr>
+        <tr><td>外れたデータと、まとまりを同時に知りたい</td><td>一度の計算で両方が分かる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>外れ値が多く残ることがある。</b> 境目の近いデータでは、数割がどこにも入らないことがある。</li>
+      <li><b>近いグループを見落とす。</b> すそが重なると、2つのまとまりを1つとみなすことがある。</li>
+      <li><b>変数が多いと苦手。</b> どの点も互いに遠くなり、混み具合の差が消える。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>区分や、0〜5回のような種類の少ない列が中心の表</td><td>同じ値の点が重なり、値ごとに機械的に分かれてしまう</td></tr>
+        <tr><td>変数が十数個を超える表</td><td>どの点も互いに遠くなる。先に<a href="../pca/guide.html">主成分分析</a>で要約する</td></tr>
+        <tr><td>数万件以上の表</td><td>計算が重い。このスキルでは、1万件を抜き出してグループを決め、残りを割り当てる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>全員に施策を割り当てたい</td><td>外れ値が残る。<a href="../kmeans/guide.html">k-means</a>を使う</td></tr>
+        <tr><td>決まった数に分けたい</td><td>数を直接は指定できない</td></tr>
+        <tr><td>異常を順位づけして確認したい</td><td>外れ値かどうかしか出ない。<a href="../isolation-forest/guide.html">Isolation Forest</a>を使う</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>位置情報</td><td>人や事故が集中する場所を見つける</td></tr>
+        <tr><td>製造</td><td>測定値の分布から、状態の違う製品の集まりを見つける</td></tr>
+        <tr><td>Webサービス</td><td>使い方の似た利用者の集まりと、どこにも属さない利用者を分ける</td></tr>
+        <tr><td>研究</td><td>計測したデータに、自然なまとまりがあるかを調べる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>配送先ごとの緯度と経度</td></tr>
+        <tr><td>分かること</td><td>配送先が密集している地域と、離れた配送先</td></tr>
+        <tr><td>使い方</td><td>密集した地域ごとに担当を決め、離れた配送先は別の便にまとめる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <h4>k-meansとの違い</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/compare.jpg" src="assets/compare.mp4" aria-label="三日月形のデータをk-meansとHDBSCANで分けた結果と、まとまりのないデータの結果を比べる動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -60,20 +166,19 @@
         <tr><td>変数が多いとき</td><td>比較的使える</td><td>密集を見分けにくくなる</td></tr>
       </tbody>
     </table></div>
-
-    <h2 id="fit">向くデータ・向かないデータ</h2>
+    <h4>迷ったとき</h4>
     <div class="scroll"><table>
-      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
       <tbody>
-        <tr><td>位置情報や、測定値の分布</td><td>向く</td><td>形の決まっていない密集を見つけられる</td></tr>
-        <tr><td>外れ値が混ざっている</td><td>向く</td><td>外れ値を除いて、グループの特徴を見られる</td></tr>
-        <tr><td>区分や、0〜5回のような種類の少ない列が中心</td><td>不向き</td><td>同じ値の点が重なり、値ごとに機械的に分かれてしまう</td></tr>
-        <tr><td>変数が十数個を超える</td><td>不向き</td><td>どの点も互いに遠くなる。先に<a href="../pca/guide.html">主成分分析</a>で要約する</td></tr>
-        <tr><td>全員に施策を割り当てたい</td><td>不向き</td><td>外れ値が残る。k-meansを使う</td></tr>
+        <tr><td>形がいびつ、外れ値がある、数が見当もつかない</td><td><b>HDBSCAN</b></td></tr>
+        <tr><td>全員をどこかのグループに入れたい</td><td><a href="../kmeans/guide.html">k-means</a></td></tr>
+        <tr><td>異常の候補を、順位をつけて見つけたい</td><td><a href="../isolation-forest/guide.html">Isolation Forest</a></td></tr>
+        <tr><td>変数が多く、先に整理したい</td><td><a href="../pca/guide.html">主成分分析</a></td></tr>
       </tbody>
     </table></div>
 
-    <h2 id="read">結果の読み方</h2>
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
     <p>見つかったグループが偶然でないかを、このスキルは2つの方法で確かめます。</p>
     <div class="scroll"><table>
       <thead><tr><th>確認すること</th><th>方法</th><th>読み方</th></tr></thead>
@@ -83,10 +188,18 @@
       </tbody>
     </table></div>
     <p>まとまりの強さは、グループの間のすき間が、グループの中の点の間隔の何倍かを表します。</p>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
     <div class="note"><p>「見つかりませんでした」も大切な結果です。顧客が連続的に散らばっていて、はっきりしたタイプはないことを示しています。すその重なったグループは、本当にあっても見つからないことがあります。</p></div>
 
-    <h2 id="run">このスキルでの実行</h2>
-    <p>Claudeに「外れ値も考えて、自然なまとまりを探して」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「外れ値も考えて、自然なまとまりを探して」</li>
+      <li>「グループがいくつあるか分からないので調べて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
 <pre><code># 1. 手法が求める形に変換する
 python references/data-conversion/scripts/convert.py data.csv --method hdbscan --out prepared
 
@@ -98,7 +211,7 @@ python references/hdbscan/scripts/predict.py new.csv --model results --out outpu
     <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
     <p>何件以上をグループとみなすかは自動で選びます。指定するときは、2のコマンドに <code>--min-size 50</code> のように付けます。</p>
 
-    <h2 id="words">用語</h2>
+    <h2 id="words">9. 用語</h2>
     <div class="scroll"><table>
       <thead><tr><th>用語</th><th>意味</th></tr></thead>
       <tbody>

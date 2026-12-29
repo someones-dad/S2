@@ -10,21 +10,39 @@
 <div class="page">
   <nav aria-label="目次">
     <a href="../../index.html">← 解説一覧</a>
-    <b>決定木の仕組み</b>
-    <a href="#grow">質問の選び方</a>
-    <a href="#size">木の大きさ</a>
-    <a href="#fit">向くデータ・向かないデータ</a>
-    <a href="#read">結果の読み方</a>
-    <a href="#run">このスキルでの実行</a>
-    <a href="#words">用語</a>
+    <b>決定木</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
   </nav>
   <main>
     <h1>決定木は、質問を重ねて答えにたどり着く</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">決定木は、「契約が24か月以下？」のような質問に順に答えていくと、予測にたどり着く手法です。作った木は、そのまま判断のルールとして読めます。</p>
     <p>数値の予測にも、分類にも使えます。解約を例に、質問がどう選ばれるかを見ていきます。</p>
-    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>数値の予測、2つに分類、3つ以上に分類</td></tr>
+        <tr><td>正解データ</td><td>必要（予測したい列）</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低100件、推奨500件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>とても高い。判断のルールを、そのまま文章や図で読める</td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="grow">最もよく分かれる質問を、1つずつ選ぶ</h2>
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>最もよく分かれる質問を、1つずつ選ぶ</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/grow.jpg" src="assets/grow.mp4" aria-label="契約月数の区切る位置を動かして最も混ざりの少ない位置を選び、質問をつないで木を作る動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -35,13 +53,15 @@
         <li><button type="button" data-t="19.7">5. 質問をつなぐと、1本の木になる</button></li>
       </ol>
     </figure>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>混ざり具合を測る式</h4>
     <p>混ざり具合は「ジニ不純度」で測ります。あるまとまりの中で、クラス <i>k</i> の割合を <i>p<sub>k</sub></i> とすると、次の式になります。</p>
     <div class="formula"><math display="block"><mi>G</mi><mo>=</mo><mn>1</mn><mo>−</mo><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>p</mi><mi>k</mi><mn>2</mn></msubsup></math></div>
-    <h3>計算例</h3>
+    <h4>計算例</h4>
     <p>継続と解約が半々なら、1 − (0.5² + 0.5²) = 0.5 で、最も混ざった状態です。9割が解約なら、1 − (0.9² + 0.1²) = 0.18 です。全員が解約なら0になります。</p>
     <p>区切ったあとの左右それぞれで求め、件数で重みをつけて平均します。この値が最も小さくなる質問が選ばれます。数値の予測では、ジニ不純度の代わりに、平均からのずれの2乗を使います。</p>
-
-    <h2 id="size">大きくしすぎると、例外まで覚えてしまう</h2>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>大きくしすぎると、例外まで覚えてしまう</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/size.jpg" src="assets/size.mp4" aria-label="ルールの数を増やすと学習データの間違いは減るが、新しいデータの間違いは増えることを示す動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -59,20 +79,94 @@
       </tbody>
     </table></div>
 
-    <h2 id="fit">向くデータ・向かないデータ</h2>
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>ルールとして読める。</b> 質問の順にたどるだけで、なぜその予測になったかが分かる。</li>
+      <li><b>前処理が少ない。</b> 大小の順番しか使わないため、単位や外れ値の影響を受けにくい。</li>
+      <li><b>組み合わせを表せる。</b> 質問を重ねることで、条件の掛け合わせを自然に扱える。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
     <div class="scroll"><table>
-      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
       <tbody>
-        <tr><td>現場の人が、ルールを見て判断したい</td><td>向く</td><td>質問の順にたどるだけで使える</td></tr>
-        <tr><td>「若くて、かつ利用が少ない」のような組み合わせが効く</td><td>向く</td><td>質問を重ねることで、組み合わせを自然に表せる</td></tr>
-        <tr><td>外れ値がある、単位がばらばら</td><td>向く</td><td>大小の順番しか使わないため、影響を受けにくい</td></tr>
-        <tr><td>精度を最優先したい</td><td>不向き</td><td>木1本では粗い。<a href="../random-forest/guide.html">ランダムフォレスト</a>か <a href="../lightgbm/guide.html">LightGBM</a> を使う</td></tr>
-        <tr><td>一定の割合で増える関係が中心</td><td>不向き</td><td>階段状にしか表せない。<a href="../linear/guide.html">線形モデル</a>が合う</td></tr>
-        <tr><td>売上が伸び続けるなど、過去にない値を予測したい</td><td>不向き</td><td>学習データの範囲を超える値は出せない</td></tr>
+        <tr><td>数値とカテゴリが混ざった表</td><td>どちらも「はい・いいえ」の質問にできる</td></tr>
+        <tr><td>外れ値がある、単位がばらばらの表</td><td>大小の順番しか使わないため、影響を受けにくい</td></tr>
+        <tr><td>数百件以上の表</td><td>1つのルールに当てはまる件数を確保できる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>現場の人が、ルールを見て判断したい</td><td>質問の順にたどるだけで使える</td></tr>
+        <tr><td>「若くて、かつ利用が少ない」のような組み合わせが効く</td><td>質問を重ねることで、組み合わせを自然に表せる</td></tr>
+        <tr><td>データの大まかな構造をつかみたい</td><td>最初の数問に、大きく効く条件が現れる</td></tr>
       </tbody>
     </table></div>
 
-    <h2 id="read">結果の読み方</h2>
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>1本だけでは粗い。</b> 予測が階段状になり、精度は木を束ねる手法に劣りやすい。</li>
+      <li><b>変わりやすい。</b> データが少し違うだけで、別の質問が選ばれることがある。</li>
+      <li><b>過学習しやすい。</b> ルールを増やすと、例外まで覚えてしまう。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数十件の表</td><td>1つのルールに数件しか残らず、偶然に左右される</td></tr>
+        <tr><td>一定の割合で増える関係が中心の表</td><td>階段状にしか表せない。<a href="../linear/guide.html">線形モデル</a>が合う</td></tr>
+        <tr><td>画像・音声・文章</td><td>1画素ずつの質問では、意味をとらえられない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>精度を最優先したい</td><td>木1本では粗い。<a href="../random-forest/guide.html">ランダムフォレスト</a>か <a href="../lightgbm/guide.html">LightGBM</a> を使う</td></tr>
+        <tr><td>売上が伸び続けるなど、過去にない値を予測したい</td><td>学習データの範囲を超える値は出せない</td></tr>
+        <tr><td>いつも同じルールであることが求められる</td><td>データを足して作り直すと、ルールが変わることがある</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>営業</td><td>成約しやすい見込み客の条件を、チェック項目にする</td></tr>
+        <tr><td>コールセンター</td><td>問い合わせ内容の振り分け基準を作る</td></tr>
+        <tr><td>製造</td><td>不良が出やすい温度や速度の条件を見つける</td></tr>
+        <tr><td>人事</td><td>離職が多い条件の組み合わせを調べる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>顧客ごとの契約月数、問い合わせ回数、プランと、解約したかどうか</td></tr>
+        <tr><td>分かること</td><td>「契約が24か月以下で、問い合わせが4回超なら解約が多い」のようなルール</td></tr>
+        <tr><td>使い方</td><td>条件に当てはまる顧客への連絡手順を、担当者向けの1枚の図にする</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>精度より、読めることを優先するときに選びます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>判断のルールを、人が読みたい</td><td><b>決定木</b></td></tr>
+        <tr><td>ルールは読めなくてよいので、安定した精度がほしい</td><td><a href="../random-forest/guide.html">ランダムフォレスト</a></td></tr>
+        <tr><td>精度をさらに上げたい、件数が多い</td><td><a href="../lightgbm/guide.html">LightGBM</a></td></tr>
+        <tr><td>「1増えるといくら変わるか」を示したい</td><td><a href="../linear/guide.html">線形モデル</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
     <p>レポートの「ルールの一覧」には、学習データとテストデータでの値が並んでいます。見るところは3つです。</p>
     <div class="scroll"><table>
       <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
@@ -82,10 +176,18 @@
         <tr><td>最初の質問の安定度</td><td>データを引き直して30回作り直し、同じ変数が選ばれた回数。少なければ、別の木でも同じくらい当たる</td></tr>
       </tbody>
     </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
     <div class="note"><p>ルールは「当てはまる人に解約が多い」という関連を示すもので、原因ではありません。問い合わせを受けないようにしても、解約が減るとは限りません。</p></div>
 
-    <h2 id="run">このスキルでの実行</h2>
-    <p>Claudeに「解約する人の特徴を、ルールの形で知りたい」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「解約する人の特徴を、ルールの形で知りたい」</li>
+      <li>「成約しやすい条件を図にして」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
 <pre><code># 1. 手法が求める形に変換する
 python references/data-conversion/scripts/convert.py data.csv --method decision-tree --target 解約 --out prepared
 
@@ -97,7 +199,7 @@ python references/decision-tree/scripts/predict.py new.csv --model results --out
     <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
     <p>ルールを減らして読みやすくするときは、2のコマンドに <code>--max-leaves 6</code> のように付けます。</p>
 
-    <h2 id="words">用語</h2>
+    <h2 id="words">9. 用語</h2>
     <div class="scroll"><table>
       <thead><tr><th>用語</th><th>意味</th></tr></thead>
       <tbody>

@@ -10,22 +10,39 @@
 <div class="page">
   <nav aria-label="目次">
     <a href="../../index.html">← 解説一覧</a>
-    <b>主成分分析の仕組み</b>
-    <a href="#axis">軸を見つける</a>
-    <a href="#many">変数が多いとき</a>
-    <a href="#meaning">軸の意味を読む</a>
-    <a href="#number">残す軸の数</a>
-    <a href="#choose">向くデータ・向かないデータ</a>
-    <a href="#run">このスキルでの実行</a>
-    <a href="#words">用語</a>
+    <b>主成分分析</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
   </nav>
   <main>
     <h1>主成分分析は、多くの変数を少数の軸にまとめる</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">主成分分析（PCA）は、互いに似た動きをする変数をまとめ、情報をなるべく失わずに少数の軸へ置き換える手法です。20列のアンケートを2本の軸にまとめ、全体像を1枚の図で見る、といった使い方をします。</p>
     <p>正解の列は使いません。予測ではなく、データを理解し、整理するための手法です。</p>
-    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>多くの変数の要約、全体像の図示</td></tr>
+        <tr><td>正解データ</td><td>不要</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低30件、推奨100件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。軸の意味は、関わりの強い変数から人が読み取る</td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="axis">影が最も広がる向きが、第1主成分</h2>
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>影が最も広がる向きが、第1主成分</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/axis.jpg" src="assets/axis.mp4" aria-label="2つの変数の点を1本の軸に投影し、影の広がりが最大になる向きを探す動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -38,8 +55,7 @@
     </figure>
     <p>ここでいう「情報」は、データのばらつき（分散）のことです。全員が同じ値になる軸では、人の違いが分かりません。ばらつきが大きい軸ほど、違いをよく残しています。</p>
     <p>第2主成分は、第1主成分と直角な向きの中で、最もばらつきが大きい軸です。以下、変数の数だけ軸を作れます。後ろの軸ほど、持っている情報は少なくなります。</p>
-
-    <h2 id="many">変数が多いとき</h2>
+    <h4>変数が多いとき</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/many.jpg" src="assets/many.mp4" aria-label="8科目の成績を2本の主成分にまとめ、軸の意味を読み取る動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -49,8 +65,117 @@
         <li><button type="button" data-t="21.5">4. 8つの数字が、1枚の図になった</button></li>
       </ol>
     </figure>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>主成分の値の式</h4>
+    <p>主成分の値 <i>z</i> は、標準化した変数 <i>x</i> に重み <i>w</i> を掛けて足したものです。重みは、2乗の合計が1になるように決めます。</p>
+    <div class="formula"><math display="block"><msub><mi>z</mi><mn>1</mn></msub><mo>=</mo><msub><mi>w</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mo>⋯</mo></math></div>
+    <h4>計算例</h4>
+    <p>数学と理科の重みがどちらも約0.71なら、標準化した点数が +1.0 と +1.2 の人の第1主成分は、0.71 × 1.0 + 0.71 × 1.2 = 約1.56です。</p>
+    <p>軸ごとのばらつき（分散）が1.8と0.2なら、第1主成分が持つ情報の割合（寄与率）は 1.8 ÷ (1.8 + 0.2) = 90% です。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>残す軸の数を決める</h4>
+    <p>関連のない変数を集めても、偶然によって最初の軸は少し大きくなります。このスキルは、列ごとに並べ替えて変数の関連を壊したデータを20組作り、そこで得られる大きさを「偶然の水準」とします。これを超える軸だけを残します。</p>
+    <h4>数値の大きさをそろえる</h4>
+    <p>変数の単位が違うと、数字の大きい変数だけで軸が決まってしまいます。このスキルでは、変換のときに数値の列を標準化しています。</p>
 
-    <h2 id="meaning">軸の意味を読む</h2>
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>全体像が見える。</b> 何十列もの表を、1枚の散布図にできる。</li>
+      <li><b>似た変数をまとめられる。</b> 同じ意味の列が並んでいても、1本の軸に集約できる。</li>
+      <li><b>ほかの手法の準備になる。</b> 変数を減らしてから、グループ分けなどに渡せる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>似た質問が多いアンケート、多数のセンサーの記録</td><td>同じ動きの変数を1本にまとめられる</td></tr>
+        <tr><td>互いに関わりのある、数値の列が多い表</td><td>少ない軸に多くの情報を残せる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>全体像を図で見たい</td><td>2本の軸で散布図にできる</td></tr>
+        <tr><td>総合的な指標を作りたい</td><td>多くの項目を、重みをつけて1つの値にまとめられる</td></tr>
+        <tr><td>列が多すぎて、どこから見ればよいか分からない</td><td>一緒に動く列の組が分かる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>軸の意味は人が読む。</b> 名前は自動では付かず、解釈の余地が残る。</li>
+      <li><b>情報の一部を捨てる。</b> 残さなかった軸に、大事な違いが含まれることがある。</li>
+      <li><b>まっすぐな関係しか扱えない。</b> 曲がった関係は、1本の軸にまとまらない。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>カテゴリが中心の表</td><td>0/1の列の分散には、あまり意味がない</td></tr>
+        <tr><td>外れ値が多い表</td><td>外れ値の方向に軸が引っ張られる</td></tr>
+        <tr><td>変数どうしの関わりが弱い表</td><td>まとめられるものがなく、軸を減らせない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>曲がった関係を要約したい</td><td>まっすぐな軸でしか表せない</td></tr>
+        <tr><td>予測の精度を上げたい</td><td>ばらつきが大きい軸が、予測に役立つとは限らない</td></tr>
+        <tr><td>元の項目のまま説明したい</td><td>軸は複数の項目の混ざりなので、伝えるのに一手間かかる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>調査・アンケート</td><td>多くの質問を、少数の満足度の軸にまとめる</td></tr>
+        <tr><td>製造</td><td>多数のセンサーを数本の軸にまとめ、状態の変化を見る</td></tr>
+        <tr><td>商品企画</td><td>商品の評価項目をまとめ、位置づけを図にする</td></tr>
+        <tr><td>教育</td><td>科目ごとの成績から、全体の傾向をつかむ</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>回答者ごとの、20問の5段階評価</td></tr>
+        <tr><td>分かること</td><td>質問の組ごとの軸（接客の良さ、価格への納得など）と、回答者の位置</td></tr>
+        <tr><td>使い方</td><td>2本の軸で回答者を図にし、評価の低いかたまりがどの質問と関わるかを確かめる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>グループ分けをしたい場合は、<a href="../kmeans/guide.html">k-means</a>を使います。主成分分析は、点を並べて見せるだけで、グループには分けません。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>多くの変数を、少数の軸にまとめて見たい</td><td><b>主成分分析</b></td></tr>
+        <tr><td>データをグループに分けたい</td><td><a href="../kmeans/guide.html">k-means</a>か<a href="../hdbscan/guide.html">HDBSCAN</a></td></tr>
+        <tr><td>予測に効く変数を知りたい</td><td><a href="../random-forest/guide.html">ランダムフォレスト</a>か<a href="../lightgbm/guide.html">LightGBM</a></td></tr>
+        <tr><td>他と違うデータを見つけたい</td><td><a href="../isolation-forest/guide.html">Isolation Forest</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <p>最初に、残した軸が全体の情報の何%を持つかを見ます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>結果</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>2〜3本で70%以上</td><td>よくまとまっている。図で全体像をつかめる</td></tr>
+        <tr><td>2本で40%程度</td><td>図には大事な違いが写っていないかもしれない。3本目以降も見る</td></tr>
+        <tr><td>偶然の水準を超える軸がない</td><td>変数どうしの関連が弱い。まとめずに、元の変数をそのまま使う</td></tr>
+      </tbody>
+    </table></div>
+    <p>割合は目安です。元の変数が多いほど、同じ本数で残せる割合は小さくなります。</p>
+    <h4>軸の意味を読む</h4>
     <p>主成分は、元の変数の足し算と引き算でできています。どの変数と強く関わるかを「負荷量」で確かめます。負荷量は、その変数と軸との相関です。</p>
     <div class="scroll"><table>
       <thead><tr><th>負荷量の並び</th><th>読み方の例</th></tr></thead>
@@ -61,38 +186,19 @@
         <tr><td>どれも小さい</td><td>無理に名前を付けない</td></tr>
       </tbody>
     </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
     <p>符号の＋と−は、計算上どちら向きでもよく、良し悪しを意味しません。このスキルでは、最も強く関わる変数が＋になるようにそろえています。</p>
     <div class="note"><p>付けた名前は、人の解釈です。報告するときは「総合力」とだけ書かず、どの変数との関わりからそう名付けたかを添えてください。</p></div>
 
-    <h2 id="number">残す軸の数を決める</h2>
-    <p>関連のない変数を集めても、偶然によって最初の軸は少し大きくなります。このスキルは、列ごとに並べ替えて変数の関連を壊したデータを20組作り、そこで得られる大きさを「偶然の水準」とします。これを超える軸だけを残します。</p>
-    <div class="scroll"><table>
-      <thead><tr><th>結果</th><th>意味</th></tr></thead>
-      <tbody>
-        <tr><td>2〜3本で70%以上</td><td>よくまとまっている。図で全体像をつかめる</td></tr>
-        <tr><td>2本で40%程度</td><td>図には大事な違いが写っていないかもしれない。3本目以降も見る</td></tr>
-        <tr><td>偶然の水準を超える軸がない</td><td>変数どうしの関連が弱い。まとめずに、元の変数をそのまま使う</td></tr>
-      </tbody>
-    </table></div>
-    <p>割合は目安です。元の変数が多いほど、同じ本数で残せる割合は小さくなります。</p>
-
-    <h2 id="choose">向くデータ・向かないデータ</h2>
-    <div class="scroll"><table>
-      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
-      <tbody>
-        <tr><td>似た質問が多いアンケート、多数のセンサー</td><td>向く</td><td>同じ動きの変数を1本にまとめられる</td></tr>
-        <tr><td>全体像を図で見たい</td><td>向く</td><td>2本の軸で散布図にできる</td></tr>
-        <tr><td>予測の精度を上げたい</td><td>注意</td><td>ばらつきが大きい軸が、予測に役立つとは限らない</td></tr>
-        <tr><td>カテゴリが中心</td><td>不向き</td><td>0/1の列の分散には、あまり意味がない</td></tr>
-        <tr><td>曲がった関係</td><td>不向き</td><td>まっすぐな軸でしか表せない</td></tr>
-        <tr><td>外れ値が多い</td><td>注意</td><td>外れ値の方向に軸が引っ張られる</td></tr>
-      </tbody>
-    </table></div>
-    <p>変数の単位が違うと、数字の大きい変数だけで軸が決まってしまいます。このスキルでは、変換のときに数値の列を標準化しています。</p>
-    <p>グループ分けをしたい場合は、<a href="../kmeans/guide.html">k-means</a>を使います。主成分分析は、点を並べて見せるだけで、グループには分けません。</p>
-
-    <h2 id="run">このスキルでの実行</h2>
-    <p>Claudeに「アンケートの項目を少数の軸にまとめて」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「アンケートの項目を少数の軸にまとめて」</li>
+      <li>「列が多いので、全体像を図にして」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
 <pre><code># 1. 手法が求める形に変換する
 python references/data-conversion/scripts/convert.py data.csv --method pca --out prepared
 
@@ -104,7 +210,7 @@ python references/pca/scripts/predict.py new.csv --model results --out output.cs
     <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
     <p>軸の数を指定するときは、2のコマンドに <code>--components 2</code> のように付けます。</p>
 
-    <h2 id="words">用語</h2>
+    <h2 id="words">9. 用語</h2>
     <div class="scroll"><table>
       <thead><tr><th>用語</th><th>意味</th></tr></thead>
       <tbody>

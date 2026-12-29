@@ -9,6 +9,28 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWED = {"layout": {"tabular_2d", "sequence_3d", "series_2d"}, "categorical": {"codes", "onehot"},
            "missing": {"allow", "impute"}, "scaling": {"none", "standard"}, "dtype": {"float32", "float64"}}
 
+# 手法の解説は、どれも同じ表題を同じ順に並べる（手法ごとの小見出しは h4 を使う）
+HEADINGS = """1. 概要 / 1.1 ひとことで言うと / 1.2 基本情報
+2. 手法 / 2.1 仕組み / 2.2 計算式と計算例 / 2.3 精度を左右するポイント
+3. メリット / 3.1 強み / 3.2 得意なデータ形式 / 3.3 得意なシチュエーション
+4. デメリット / 4.1 弱み / 4.2 苦手なデータ形式 / 4.3 苦手なシチュエーション
+5. 活用事例 / 5.1 活用シチュエーション / 5.2 具体例
+6. 他の手法との使い分け
+7. 結果の読み方 / 7.1 レポートの見方 / 7.2 誤解しやすい点
+8. このスキルでの実行 / 8.1 Claudeへの頼み方 / 8.2 コマンドと主な設定
+9. 用語""".replace("\n", " / ").split(" / ")
+
+
+def heading_problem(text: str) -> str:
+    """解説の表題が決まった並びと違うとき、最初に違う場所を返す。"""
+    found = re.findall(r"<h[23][^>]*>(.*?)</h[23]>", text)
+    for i in range(max(len(found), len(HEADINGS))):
+        want, got = (x[i] if i < len(x) else "（なし）" for x in (HEADINGS, found))
+        if want != got:
+            return f"表題が統一の並びと違います: 「{want}」のところが「{got}」です"
+    empty = re.search(r"<h3[^>]*>([^<]*)</h3>\s*<h[23]", text)
+    return f"「{empty[1]}」の本文がありません" if empty else ""
+
 
 def main() -> None:
     problems = []
@@ -29,6 +51,11 @@ def main() -> None:
                     problems.append(f"{folder.name}/guide.html: リンク先がありません: {link}")
             if ".mp4" not in text:
                 problems.append(f"{folder.name}/guide.html: 動画がありません")
+            for anchor in re.findall(r'href="#([^"]+)"', text):
+                if f'id="{anchor}"' not in text:
+                    problems.append(f"{folder.name}/guide.html: 目次の行き先がありません: {anchor}")
+            if (folder / "method.json").is_file() and heading_problem(text):  # データ変換は手法ではないため対象外
+                problems.append(f"{folder.name}/guide.html: {heading_problem(text)}")
         spec_path = folder / "method.json"
         if spec_path.is_file():
             spec = json.loads(spec_path.read_text(encoding="utf-8"))

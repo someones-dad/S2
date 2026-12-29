@@ -10,23 +10,39 @@
 <div class="page">
   <nav aria-label="目次">
     <a href="../../index.html">← 解説一覧</a>
-    <b>Isolation Forestの仕組み</b>
-    <a href="#isolate">孤立しやすさを測る</a>
-    <a href="#forest">森で平均する</a>
-    <a href="#score">スコアの求め方</a>
-    <a href="#reason">理由の求め方</a>
-    <a href="#choose">向くデータ・向かないデータ</a>
-    <a href="#read">結果の読み方</a>
-    <a href="#run">このスキルでの実行</a>
-    <a href="#words">用語</a>
+    <b>Isolation Forest</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
   </nav>
   <main>
     <h1>Isolation Forestは、すぐ孤立するデータを異常とみなす</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">Isolation Forestは、データを無作為に区切っていき、少ない回数で1点だけになるものを異常の候補とする手法です。「何が異常か」の正解がなくても使えます。</p>
     <p>不正な取引、機械の故障の兆し、入力ミスなど、まず人が見るべきデータを絞り込むために使います。</p>
-    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>異常・外れ値の候補探し</td></tr>
+        <tr><td>正解データ</td><td>不要</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低100件、推奨500件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。候補ごとに、目立った変数を示せる</td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="isolate">離れた点は、少ない区切りで孤立する</h2>
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>離れた点は、少ない区切りで孤立する</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/isolate.jpg" src="assets/isolate.mp4" aria-label="離れた点と群れの中の点を無作為に区切り、孤立するまでの回数を比べる動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -37,20 +53,11 @@
       </ol>
     </figure>
     <p>多くの方法は、正常なデータの形を先に学び、そこから外れたものを探します。Isolation Forestは異常そのものの性質、つまり「数が少なく、離れている」ことを直接使います。距離を計算しないため、件数や変数が多くても速く動きます。</p>
-
-    <h2 id="forest">たくさんの木で平均する</h2>
-    <figure class="movie">
-      <video controls muted playsinline preload="metadata" poster="assets/forest.jpg" src="assets/forest.mp4" aria-label="木の本数を増やすと異常らしさの地図が安定し、候補の線を人が決める動画"></video>
-      <ol class="chapters" aria-label="場面を選ぶ">
-        <li><button type="button" data-t="0.0">1. 1回の区切りだけでは、でたらめ</button></li>
-        <li><button type="button" data-t="5.1">2. 木を増やして平均すると、形が見えてくる</button></li>
-        <li><button type="button" data-t="15.6">3. 森の平均が、異常スコア</button></li>
-        <li><button type="button" data-t="19.7">4. どこまでを候補とするかは、人が決める</button></li>
-      </ol>
-    </figure>
-    <p>1本の木は、最大256件だけを抜き出して作ります。全件を使わないほうが、異常が群れに埋もれにくく、計算も速くなります。</p>
-
-    <h2 id="score">スコアの求め方</h2>
+    <h4>理由の求め方</h4>
+    <p>スコアだけでは、どこが変なのか分かりません。このスキルでは、候補の変数を1つずつ中央値に置き換え、スコアが最も大きく下がった変数を理由として示します。「この値さえ普通なら、目立たなかった」という変数です。</p>
+    <p>「変数の組み合わせ」と出たときは、1つの値だけでは説明できません。例えば「身長は普通、体重も普通、しかし両方の組み合わせは珍しい」ような場合です。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>スコアの求め方</h4>
     <p><i>E(h)</i> は孤立までの平均回数、<i>c(n)</i> は <i>n</i> 件の場合の標準的な回数です。割り算をして、件数による違いをならします。</p>
     <div class="formula"><math display="block"><mtext>スコア</mtext><mo>=</mo><msup><mn>2</mn><mrow><mo>−</mo><mi>E</mi><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo><mo>/</mo><mi>c</mi><mo stretchy="false">(</mo><mi>n</mi><mo stretchy="false">)</mo></mrow></msup></math></div>
     <p>256件なら、標準的な回数は約10.2回です。</p>
@@ -63,35 +70,127 @@
         <tr><td>12回</td><td>0.44</td><td>群れの中にいる</td></tr>
       </tbody>
     </table></div>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>たくさんの木で平均する</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/forest.jpg" src="assets/forest.mp4" aria-label="木の本数を増やすと異常らしさの地図が安定し、候補の線を人が決める動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 1回の区切りだけでは、でたらめ</button></li>
+        <li><button type="button" data-t="5.1">2. 木を増やして平均すると、形が見えてくる</button></li>
+        <li><button type="button" data-t="15.6">3. 森の平均が、異常スコア</button></li>
+        <li><button type="button" data-t="19.7">4. どこまでを候補とするかは、人が決める</button></li>
+      </ol>
+    </figure>
+    <p>1本の木は、最大256件だけを抜き出して作ります。全件を使わないほうが、異常が群れに埋もれにくく、計算も速くなります。</p>
+    <h4>候補にする割合</h4>
+    <p>上位何%を候補にするかで、確認する件数が決まります。計算では決まらないため、人が確認できる件数から逆算します。</p>
 
-    <h2 id="reason">理由の求め方</h2>
-    <p>スコアだけでは、どこが変なのか分かりません。このスキルでは、候補の変数を1つずつ中央値に置き換え、スコアが最も大きく下がった変数を理由として示します。「この値さえ普通なら、目立たなかった」という変数です。</p>
-    <p>「変数の組み合わせ」と出たときは、1つの値だけでは説明できません。例えば「身長は普通、体重も普通、しかし両方の組み合わせは珍しい」ような場合です。</p>
-
-    <h2 id="choose">向くデータ・向かないデータ</h2>
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>正解が要らない。</b> 過去の異常の例がなくても使える。</li>
+      <li><b>速い。</b> 距離を計算しないため、件数や変数が多くても軽い。</li>
+      <li><b>順位がつく。</b> 異常らしい順に並ぶため、上から確認できる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
     <div class="scroll"><table>
-      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
       <tbody>
-        <tr><td>異常の例がほとんどない</td><td>向く</td><td>正解がなくても順位を付けられる</td></tr>
-        <tr><td>変数が多い</td><td>向く</td><td>距離を使わず、無作為に選んだ変数で区切るため速い</td></tr>
-        <tr><td>異常かどうかの正解が十分にある</td><td>不向き</td><td>分類の手法（<a href="../lightgbm/guide.html">LightGBM</a>など）のほうが、異常の特徴を直接学べる</td></tr>
-        <tr><td>異常がまとまって大量にある</td><td>不向き</td><td>異常どうしが仲間になり、孤立しなくなる</td></tr>
-        <tr><td>群れの内側のすき間にある異常</td><td>苦手</td><td>縦横の区切りだけでは、孤立しにくい</td></tr>
-        <tr><td>時系列の急な変化</td><td>注意</td><td>前後の順番は見ない。前日との差などの列を先に作る</td></tr>
+        <tr><td>変数が多い表</td><td>距離を使わず、無作為に選んだ変数で区切るため速い</td></tr>
+        <tr><td>異常がごく少数だけ混ざった表</td><td>数が少なく離れているほど、早く孤立する</td></tr>
+        <tr><td>単位がばらばらの数値の表</td><td>区切る位置しか使わないため、大きさをそろえなくてよい</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>異常の例がほとんどない</td><td>正解がなくても順位を付けられる</td></tr>
+        <tr><td>何が異常か、まだ決まっていない</td><td>決めた条件に当てはまらない異常も候補に挙がる</td></tr>
+        <tr><td>人が確認する前に、数を絞りたい</td><td>確認できる件数に合わせて、候補の数を決められる</td></tr>
       </tbody>
     </table></div>
 
-    <h2 id="read">結果の読み方</h2>
-    <div class="note"><p>候補の件数は、自分で決めた割合（初期設定は上位1%）で決まります。異常がないデータでも、必ず1%が候補に挙がります。</p></div>
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>必ず候補が出る。</b> 異常がなくても、決めた割合だけ候補に挙がる。</li>
+      <li><b>悪いかどうかは分からない。</b> 珍しいものを挙げるだけで、良し悪しは人が確かめる。</li>
+      <li><b>すき間の異常が苦手。</b> 縦横の区切りだけでは、群れの内側にある異常は孤立しにくい。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>異常がまとまって大量にある表</td><td>異常どうしが仲間になり、孤立しなくなる</td></tr>
+        <tr><td>群れの内側のすき間に異常がある表</td><td>縦横の区切りだけでは、孤立しにくい</td></tr>
+        <tr><td>時系列の記録</td><td>前後の順番は見ない。前日との差などの列を先に作る</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>異常かどうかの正解が十分にある</td><td>分類の手法（<a href="../lightgbm/guide.html">LightGBM</a>など）のほうが、異常の特徴を直接学べる</td></tr>
+        <tr><td>異常の件数を数えたい</td><td>候補の数は人が決めた割合で決まり、異常の数を示さない</td></tr>
+        <tr><td>自動で取引を止めるなど、確認なしで処理したい</td><td>珍しいだけの正常なデータも含まれる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>金融・決済</td><td>ふだんと違う取引を選び出し、担当者が確認する</td></tr>
+        <tr><td>製造</td><td>センサーの値から、故障の兆しがある設備を見つける</td></tr>
+        <tr><td>経理</td><td>金額や日付の入力ミスを探す</td></tr>
+        <tr><td>IT運用</td><td>ふだんと違うアクセスを見つける</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>経費の申請ごとの金額、件数、申請日から支払いまでの日数</td></tr>
+        <tr><td>分かること</td><td>ふだんと違う申請の順位と、目立った項目</td></tr>
+        <tr><td>使い方</td><td>上位の数十件だけを担当者が確認し、結果を記録して次の見直しに使う</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>正解がない状態で、まず見るべきデータを絞るときに選びます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>異常の候補を、順位をつけて見つけたい</td><td><b>Isolation Forest</b></td></tr>
+        <tr><td>異常かどうかの正解が十分にある</td><td><a href="../lightgbm/guide.html">LightGBM</a>などの分類</td></tr>
+        <tr><td>まとまりと外れ値を、同時に知りたい</td><td><a href="../hdbscan/guide.html">HDBSCAN</a></td></tr>
+        <tr><td>全体をグループに分けたい</td><td><a href="../kmeans/guide.html">k-means</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
     <ol>
       <li><b>最大スコアを見る。</b> 0.6を超えるものがなければ、はっきり孤立したデータはありません。</li>
       <li><b>分布の図を見る。</b> 候補が他と離れていれば境目は明確です。地続きなら、線の位置に強い根拠はありません。</li>
       <li><b>候補を1件ずつ確かめる。</b> 珍しいことと、悪いことは違います。優良顧客が「異常」として挙がることもよくあります。</li>
     </ol>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>候補の件数は、自分で決めた割合（初期設定は上位1%）で決まります。異常がないデータでも、必ず1%が候補に挙がります。</p></div>
     <p>確かめた結果（本当の異常だったか）を記録しておくと、後で分類の手法に切り替えられます。</p>
 
-    <h2 id="run">このスキルでの実行</h2>
-    <p>Claudeに「おかしな取引がないか調べて」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「おかしな取引がないか調べて」</li>
+      <li>「入力ミスらしい行を探して」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
 <pre><code># 1. 手法が求める形に変換する
 python references/data-conversion/scripts/convert.py data.csv --method isolation-forest --out prepared
 
@@ -103,7 +202,7 @@ python references/isolation-forest/scripts/predict.py new.csv --model results --
     <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
     <p>候補の割合を変えるときは、2のコマンドに <code>--rate 0.02</code> のように付けます。</p>
 
-    <h2 id="words">用語</h2>
+    <h2 id="words">9. 用語</h2>
     <div class="scroll"><table>
       <thead><tr><th>用語</th><th>意味</th></tr></thead>
       <tbody>

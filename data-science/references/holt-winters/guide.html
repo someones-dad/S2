@@ -10,22 +10,39 @@
 <div class="page">
   <nav aria-label="目次">
     <a href="../../index.html">← 解説一覧</a>
-    <b>Holt-Winters法の仕組み</b>
-    <a href="#parts">3つに分ける</a>
-    <a href="#weights">新しい値の重み</a>
-    <a href="#backtest">精度の確かめ方</a>
-    <a href="#fit">向くデータ・向かないデータ</a>
-    <a href="#read">結果の読み方</a>
-    <a href="#run">このスキルでの実行</a>
-    <a href="#words">用語</a>
+    <b>Holt-Winters法</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
   </nav>
   <main>
     <h1>Holt-Winters法は、3つの動きに分けて先を読む</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">Holt-Winters法は、時系列を「水準」「傾向」「周期」に分けて追いかけ、この先の値を予測する手法です。予測したい値の履歴だけがあれば使えます。</p>
     <p>来月の売上や、来週の来客数のように、日付と数値が並んだデータに使います。</p>
-    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>時系列のこの先の予測</td></tr>
+        <tr><td>正解データ</td><td>予測したい値の履歴だけでよい（日付と数値の列）</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低30時点、推奨100時点以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。水準・傾向・周期に分けて説明できる</td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="parts">水準・傾向・周期に分けて、足し合わせる</h2>
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>水準・傾向・周期に分けて、足し合わせる</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/parts.jpg" src="assets/parts.mp4" aria-label="売上を水準・傾向・周期に分け、先へ延ばして足し合わせ、2週間先まで予測する動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -45,8 +62,14 @@
       </tbody>
     </table></div>
     <p>売上が大きくなるほど上下も大きくなるデータでは、「土曜は15%高い」のように、足し算ではなく比率で表します。周期や傾向を入れるか、比率で表すかは、過去のデータで比べて自動で選びます。</p>
-
-    <h2 id="weights">新しい値ほど、重く見る</h2>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>水準を直す式</h4>
+    <p>新しい値 <i>y</i> を見るたびに、水準 <i>l</i> を次の式で直します。<i>α</i> が0〜1の重みです。ここでは、傾向と周期を省いて示します。</p>
+    <div class="formula"><math display="block"><msub><mi>l</mi><mtext>新</mtext></msub><mo>=</mo><msub><mi>l</mi><mtext>前</mtext></msub><mo>+</mo><mi>α</mi><mrow><mo stretchy="false">(</mo><mi>y</mi><mo>−</mo><msub><mi>l</mi><mtext>前</mtext></msub><mo stretchy="false">)</mo></mrow></math></div>
+    <h4>計算例</h4>
+    <p>水準が80、α が0.3のとき、今日の売上が90なら、新しい水準は 80 + 0.3 × (90 − 80) = 83 です。予測が外れた分の3割だけ、水準を動かします。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>新しい値ほど、重く見る</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/weights.jpg" src="assets/weights.mp4" aria-label="重みの大小で、水準が変化に追いつく速さと、偶然に振り回される度合いが変わることを示す動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -56,12 +79,7 @@
         <li><button type="button" data-t="19.5">4. ちょうどよい重みを、データで選ぶ</button></li>
       </ol>
     </figure>
-    <p>新しい値 <i>y</i> を見るたびに、水準 <i>l</i> を次の式で直します。<i>α</i> が0〜1の重みです。ここでは、傾向と周期を省いて示します。</p>
-    <div class="formula"><math display="block"><msub><mi>l</mi><mtext>新</mtext></msub><mo>=</mo><msub><mi>l</mi><mtext>前</mtext></msub><mo>+</mo><mi>α</mi><mrow><mo stretchy="false">(</mo><mi>y</mi><mo>−</mo><msub><mi>l</mi><mtext>前</mtext></msub><mo stretchy="false">)</mo></mrow></math></div>
-    <h3>計算例</h3>
-    <p>水準が80、α が0.3のとき、今日の売上が90なら、新しい水準は 80 + 0.3 × (90 − 80) = 83 です。予測が外れた分の3割だけ、水準を動かします。</p>
-
-    <h2 id="backtest">過去に立って、何度も試す</h2>
+    <h4>過去に立って、何度も試す</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/backtest.jpg" src="assets/backtest.mp4" aria-label="過去の時点から先を予測して実際と比べることを繰り返し、単純な予測と比較し、幅を示す動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -74,20 +92,96 @@
     <p>これを「バックテスト」と呼びます。時系列では、データを無作為に分けると未来の情報が混ざるため、必ず時間の順に試します。このスキルでは最大12回試し、前半の回で部品の組み合わせを選び、後半の回だけで精度を測ります。</p>
     <p>比べる相手は、「直前の値をそのまま使う」と「1周期前の値をそのまま使う」の2つです。簡単に見えて、意外に手ごわい相手です。</p>
 
-    <h2 id="fit">向くデータ・向かないデータ</h2>
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>履歴だけで使える。</b> 天気や価格など、ほかの変数を集めなくてよい。</li>
+      <li><b>まとめて先まで予測できる。</b> 来週の7日分、来月の30日分のように、何時点も一度に出せる。</li>
+      <li><b>外れる幅も示せる。</b> 「いくらになるか」と一緒に、どれくらい外れうるかが分かる。</li>
+      <li><b>説明しやすい。</b> 増え方や、曜日ごとの上下を分けて見せられる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
     <div class="scroll"><table>
-      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
       <tbody>
-        <tr><td>曜日や月の繰り返しがある売上・来客数</td><td>向く</td><td>周期を直接扱える</td></tr>
-        <tr><td>予測したい値の履歴しかない</td><td>向く</td><td>ほかの変数が要らない</td></tr>
-        <tr><td>天気や価格の影響も使いたい</td><td>不向き</td><td>過去を特徴量にして <a href="../lightgbm/guide.html">LightGBM</a> などを使う</td></tr>
-        <tr><td>値上げや移転などで、急に状況が変わった直後</td><td>不向き</td><td>新しい動きに慣れるまで、データがたまるのを待つ必要がある</td></tr>
-        <tr><td>株価のように、次の動きが読めないもの</td><td>不向き</td><td>「直前の値」を上回れないことがほとんど</td></tr>
-        <tr><td>ほとんどが0で、たまに売れる商品</td><td>不向き</td><td>水準も周期も定まらない。週や月にまとめると使えることがある</td></tr>
+        <tr><td>1行＝1時点の、日・週・月ごとの記録</td><td>等間隔に並んだ履歴を、そのまま受け取れる</td></tr>
+        <tr><td>曜日や月の繰り返しがある履歴</td><td>周期を直接扱える</td></tr>
+        <tr><td>店舗ごとなど、複数の系列</td><td>系列ごとに分けて予測する</td></tr>
+        <tr><td>1件ずつの明細</td><td>変換のときに、日・週・月ごとに集計できる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>予測したい値の履歴しかない</td><td>ほかの変数が要らない</td></tr>
+        <tr><td>仕入れや人員の計画を立てたい</td><td>先の値を、幅つきで出せる</td></tr>
+        <tr><td>売上の伸びと、曜日の上下を分けて見たい</td><td>傾向と周期に分けて示せる</td></tr>
       </tbody>
     </table></div>
 
-    <h2 id="read">結果の読み方</h2>
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>ほかの変数を使えない。</b> 天気、価格、催事などの影響は織り込めない。</li>
+      <li><b>急な変化に弱い。</b> 新しい動きに慣れるまで、データがたまるのを待つ必要がある。</li>
+      <li><b>扱う周期は1つだけ。</b> 日ごとのデータで、1週間と1年の周期を同時には扱えない。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>ほとんどが0で、たまに売れる商品の記録</td><td>水準も周期も定まらない。週や月にまとめると使えることがある</td></tr>
+        <tr><td>2周期に満たない短い履歴</td><td>周期の形を確かめられない。月ごとのデータなら、2年分より長い履歴がほしい</td></tr>
+        <tr><td>間隔がふぞろいの記録</td><td>そのままでは使えない。日や週ごとに集計してから使う</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>天気や価格の影響も使いたい</td><td>過去を特徴量にして <a href="../lightgbm/guide.html">LightGBM</a> などを使う</td></tr>
+        <tr><td>値上げや移転などで、急に状況が変わった直後</td><td>新しい動きに慣れるまで、データがたまるのを待つ必要がある</td></tr>
+        <tr><td>株価のように、次の動きが読めないものを当てたい</td><td>「直前の値」を上回れないことがほとんど</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>小売・飲食</td><td>来週の売上や来客数を予測し、仕入れと人員を決める</td></tr>
+        <tr><td>物流</td><td>曜日ごとの出荷量を予測し、車両を手配する</td></tr>
+        <tr><td>コールセンター</td><td>時間帯ごとの入電数を予測し、席数を決める</td></tr>
+        <tr><td>経営管理</td><td>月ごとの売上を予測し、予算と比べる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>店舗ごとの、日付と1日の売上（1年分以上）</td></tr>
+        <tr><td>分かること</td><td>店舗ごとの2週間先までの売上と、80%の幅、曜日ごとの上下</td></tr>
+        <tr><td>使い方</td><td>幅の上側に合わせて人員を、中央の値に合わせて仕入れを計画し、催事の分は人が上乗せする</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>日付と数値の履歴だけから、この先を予測するときに選びます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>値の履歴だけから、この先を何時点も予測したい</td><td><b>Holt-Winters法</b></td></tr>
+        <tr><td>天気・価格・催事なども使って予測したい</td><td><a href="../lightgbm/guide.html">LightGBM</a></td></tr>
+        <tr><td>ほかの変数の効き目を、係数で説明したい</td><td><a href="../linear/guide.html">線形モデル</a></td></tr>
+        <tr><td>時系列のなかから、おかしな日を見つけたい</td><td><a href="../isolation-forest/guide.html">Isolation Forest</a>（前日との差などの列を作って使う）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
     <div class="scroll"><table>
       <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
       <tbody>
@@ -97,10 +191,18 @@
         <tr><td>1周期の形</td><td>どの曜日・月が高いか。今後も同じ形が続くという前提で使われる</td></tr>
       </tbody>
     </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
     <div class="note"><p>予測には、これから行う値上げや催事などの予定は含まれません。予定があるときは、その分を人が上乗せして考えます。日次データでは1週間の周期だけを扱うため、年末年始のような年1回の動きも含まれません。</p></div>
 
-    <h2 id="run">このスキルでの実行</h2>
-    <p>Claudeに「来月の売上を予測して」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「来月の売上を予測して」</li>
+      <li>「店舗ごとに、来週の来客数を出して」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
 <pre><code># 1. 手法が求める形に変換する
 python references/data-conversion/scripts/convert.py data.csv --method holt-winters --target 売上 --time-col 日付 --out prepared
 
@@ -109,7 +211,7 @@ python references/holt-winters/scripts/train.py --data prepared --out results</c
     <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
     <p>何時点先まで予測するかは、2のコマンドに <code>--steps 30</code> のように付けます。店舗が複数あるときは、1のコマンドに <code>--group-col 店舗</code> を付けます。1件ずつの明細なら、<code>--freq day --aggregate sum</code> で日ごとの合計にまとめられます。</p>
 
-    <h2 id="words">用語</h2>
+    <h2 id="words">9. 用語</h2>
     <div class="scroll"><table>
       <thead><tr><th>用語</th><th>意味</th></tr></thead>
       <tbody>

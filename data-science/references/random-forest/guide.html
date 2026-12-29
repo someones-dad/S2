@@ -10,21 +10,39 @@
 <div class="page">
   <nav aria-label="目次">
     <a href="../../index.html">← 解説一覧</a>
-    <b>ランダムフォレストの仕組み</b>
-    <a href="#forest">森の作り方</a>
-    <a href="#importance">効いた変数の調べ方</a>
-    <a href="#fit">向くデータ・向かないデータ</a>
-    <a href="#read">結果の読み方</a>
-    <a href="#run">このスキルでの実行</a>
-    <a href="#words">用語</a>
+    <b>ランダムフォレスト</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
   </nav>
   <main>
     <h1>ランダムフォレストは、違う木をたくさん作って平均する</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">ランダムフォレストは、少しずつ違う決定木を数百本作り、予測を平均する手法です。1本ずつは粗くても、間違い方がばらばらなら、平均すると打ち消し合います。</p>
     <p>部品になる木の仕組みは、<a href="../decision-tree/guide.html">決定木の解説</a>にあります。先に見ておくと分かりやすくなります。</p>
-    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>数値の予測、2つに分類、3つ以上に分類</td></tr>
+        <tr><td>正解データ</td><td>必要（予測したい列）</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低100件、推奨500件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。効いた変数と、値と予測の関係は図で示せるが、木の1本ずつは読めない</td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="forest">データと質問をばらつかせ、違う木を作る</h2>
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>データと質問をばらつかせ、違う木を作る</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/forest.jpg" src="assets/forest.mp4" aria-label="重複ありで引き直したデータから違う木を作り、200本を平均して間違いが減っていく動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -42,12 +60,7 @@
         <tr><td>質問の候補</td><td>質問を選ぶたびに、候補にする変数を無作為に絞る。いつも同じ強い変数ばかりが選ばれるのを防ぐ</td></tr>
       </tbody>
     </table></div>
-    <h3>なぜ平均すると良くなるのか</h3>
-    <p>木1本の予測のぶれ（分散）を <i>σ</i>²、木どうしの似ている度合い（相関）を <i>ρ</i> とすると、<i>B</i> 本の平均のぶれは次の式になります。</p>
-    <div class="formula"><math display="block"><mi>ρ</mi><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mfrac><mrow><mn>1</mn><mo>−</mo><mi>ρ</mi></mrow><mi>B</mi></mfrac><msup><mi>σ</mi><mn>2</mn></msup></math></div>
-    <p>たとえば σ² = 1、ρ = 0.3 なら、1本では1、10本では 0.3 + 0.07 = 0.37、300本では約0.30です。本数を増やしても、0.3より下がりません。だから、木どうしを似させない工夫が効きます。</p>
-
-    <h2 id="importance">値を入れ替えて、頼り具合を測る</h2>
+    <h4>値を入れ替えて、頼り具合を測る</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/importance.jpg" src="assets/importance.mp4" aria-label="列の値を1つずつ入れ替え、予測の誤差がどれだけ増えるかを比べる動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -60,19 +73,98 @@
     </figure>
     <p>この方法を「順列重要度」と呼びます。このスキルでは、学習に使っていないテストデータで、1つの変数につき5回ずつ入れ替えて平均します。</p>
     <p>ほとんど同じ動きをする変数が2つあると、片方を入れ替えてももう片方で補えるため、どちらも低く出ます。その場合は、レポートの注意点に表示されます。</p>
-
-    <h2 id="fit">向くデータ・向かないデータ</h2>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>なぜ平均すると良くなるのか</h4>
+    <p>木1本の予測のぶれ（分散）を <i>σ</i>²、木どうしの似ている度合い（相関）を <i>ρ</i> とすると、<i>B</i> 本の平均のぶれは次の式になります。</p>
+    <div class="formula"><math display="block"><mi>ρ</mi><msup><mi>σ</mi><mn>2</mn></msup><mo>+</mo><mfrac><mrow><mn>1</mn><mo>−</mo><mi>ρ</mi></mrow><mi>B</mi></mfrac><msup><mi>σ</mi><mn>2</mn></msup></math></div>
+    <p>たとえば σ² = 1、ρ = 0.3 なら、1本では1、10本では 0.3 + 0.07 = 0.37、300本では約0.30です。本数を増やしても、0.3より下がりません。だから、木どうしを似させない工夫が効きます。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
     <div class="scroll"><table>
-      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <thead><tr><th>ポイント</th><th>影響</th><th>このスキルでの扱い</th></tr></thead>
       <tbody>
-        <tr><td>数百〜数万件の表データ</td><td>向く</td><td>細かい調整をしなくても、安定した精度が出やすい</td></tr>
-        <tr><td>外れ値やノイズがある</td><td>向く</td><td>平均するので、一部の例外に引きずられにくい</td></tr>
-        <tr><td>学習データにない大きな値を予測したい</td><td>不向き</td><td>過去の値の平均しか返せず、範囲を超えられない</td></tr>
-        <tr><td>ルールとして説明したい</td><td>不向き</td><td>数百本の木は読めない。<a href="../decision-tree/guide.html">決定木</a>を使う</td></tr>
-        <tr><td>数十万件以上ある、精度をさらに上げたい</td><td>注意</td><td><a href="../lightgbm/guide.html">LightGBM</a> のほうが速く、調整すれば上回ることが多い</td></tr>
+        <tr><td>木の本数</td><td>増やすほど安定するが、途中で頭打ちになる。増やしすぎても悪くはならない</td><td>300本</td></tr>
+        <tr><td>葉に必要な件数</td><td>少なすぎると細かい例外を覚え、多すぎると大まかになる</td><td>2・5・15件から、検証データで選ぶ</td></tr>
+        <tr><td>質問の候補にする変数の割合</td><td>少ないほど木どうしが似なくなるが、1本ずつは弱くなる</td><td>2通りから、検証データで選ぶ</td></tr>
       </tbody>
     </table></div>
-    <h3>LightGBMとの違い</h3>
+    <p>木1本だけの過学習については、<a href="../decision-tree/guide.html">決定木</a>の解説の「2.3 精度を左右するポイント」に動画があります。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>調整がほとんど要らない。</b> 初期設定のままでも、安定した精度が出やすい。</li>
+      <li><b>過学習しにくい。</b> 木を増やしても悪くならず、頭打ちになるだけで済む。</li>
+      <li><b>外れ値やノイズに強い。</b> 多数の木を平均するため、一部の例外に引きずられにくい。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数百〜数万件の表データ</td><td>細かい調整をしなくても、安定した精度が出やすい</td></tr>
+        <tr><td>外れ値やノイズがある表</td><td>平均するので、一部の例外に引きずられにくい</td></tr>
+        <tr><td>数値とカテゴリが混ざった表</td><td>大きさをそろえなくても使える</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>手間をかけずに、まず使える予測がほしい</td><td>調整する項目が少ない</td></tr>
+        <tr><td>予測に効く変数を絞り込みたい</td><td>値を入れ替える方法で、頼り具合を比べられる</td></tr>
+        <tr><td>曲がった関係や、変数の組み合わせがある</td><td>木の質問の重なりで、自動的に表せる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>ルールとして読めない。</b> 数百本の木を、人が追うことはできない。</li>
+      <li><b>範囲の外を予測できない。</b> 過去の値の平均しか返せない。</li>
+      <li><b>重くなりやすい。</b> 木が多いほど、保存するファイルが大きく、予測にも時間がかかる。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数十万件以上の表</td><td>学習に時間がかかる。<a href="../lightgbm/guide.html">LightGBM</a> のほうが速い</td></tr>
+        <tr><td>ほぼ同じ動きの列が並ぶ表</td><td>予測はできるが、効いた変数の重みが分かれて低く出る</td></tr>
+        <tr><td>画像・音声・文章</td><td>並び方の意味を使えない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>学習データにない大きな値を予測したい</td><td>過去の値の平均しか返せず、範囲を超えられない</td></tr>
+        <tr><td>ルールとして説明したい</td><td>数百本の木は読めない。<a href="../decision-tree/guide.html">決定木</a>を使う</td></tr>
+        <tr><td>精度をさらに上げたい</td><td><a href="../lightgbm/guide.html">LightGBM</a> のほうが、調整すれば上回ることが多い</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>不動産</td><td>部屋の条件から、家賃や価格を見積もる</td></tr>
+        <tr><td>製造</td><td>設備の測定値から、故障しそうな機械を見つける</td></tr>
+        <tr><td>農業・環境</td><td>気温や土の状態から、収穫量を予測する</td></tr>
+        <tr><td>マーケティング</td><td>反応しやすい顧客を予測し、効く変数を絞り込む</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>設備ごとの温度、振動、稼働時間と、1週間以内に故障したかどうか</td></tr>
+        <tr><td>分かること</td><td>設備ごとの故障の確率と、予測が頼っている測定項目</td></tr>
+        <tr><td>使い方</td><td>確率の高い設備から点検し、効いていた測定項目を重点的に見張る</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <h4>LightGBMとの違い</h4>
     <div class="scroll"><table>
       <thead><tr><th></th><th>ランダムフォレスト</th><th>LightGBM</th></tr></thead>
       <tbody>
@@ -81,8 +173,19 @@
         <tr><td>設定の影響</td><td>小さい</td><td>大きい</td></tr>
       </tbody>
     </table></div>
+    <h4>迷ったとき</h4>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>調整に手間をかけず、安定した精度がほしい</td><td><b>ランダムフォレスト</b></td></tr>
+        <tr><td>精度をさらに上げたい、件数が多い</td><td><a href="../lightgbm/guide.html">LightGBM</a></td></tr>
+        <tr><td>判断のルールを、人が読みたい</td><td><a href="../decision-tree/guide.html">決定木</a></td></tr>
+        <tr><td>範囲を超えて増え続ける値を予測したい</td><td><a href="../linear/guide.html">線形モデル</a>、時系列なら<a href="../holt-winters/guide.html">Holt-Winters法</a></td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="read">結果の読み方</h2>
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
     <div class="scroll"><table>
       <thead><tr><th>図</th><th>読み方</th></tr></thead>
       <tbody>
@@ -91,10 +194,18 @@
         <tr><td>予測と実際</td><td>破線に近いほど正確。大きい値だけ低めに外れるのは、平均を取る手法に共通のくせ</td></tr>
       </tbody>
     </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
     <div class="note"><p>効いた変数は「予測に役立つ」もので、「変えれば結果が変わる」ものとは限りません。</p></div>
 
-    <h2 id="run">このスキルでの実行</h2>
-    <p>Claudeに「ランダムフォレストで解約を予測して」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「ランダムフォレストで解約を予測して」</li>
+      <li>「手間をかけずに、まず予測してみて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
 <pre><code># 1. 手法が求める形に変換する
 python references/data-conversion/scripts/convert.py data.csv --method random-forest --target 解約 --out prepared
 
@@ -106,7 +217,7 @@ python references/random-forest/scripts/predict.py new.csv --model results --out
     <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
     <p>木の本数は300本です。変えるときは、2のコマンドに <code>--trees 500</code> のように付けます。</p>
 
-    <h2 id="words">用語</h2>
+    <h2 id="words">9. 用語</h2>
     <div class="scroll"><table>
       <thead><tr><th>用語</th><th>意味</th></tr></thead>
       <tbody>

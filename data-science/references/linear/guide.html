@@ -10,23 +10,39 @@
 <div class="page">
   <nav aria-label="目次">
     <a href="../../index.html">← 解説一覧</a>
-    <b>線形モデルの仕組み</b>
-    <a href="#fit">直線を当てはめる</a>
-    <a href="#coef">係数の読み方</a>
-    <a href="#penalty">係数の暴れを抑える</a>
-    <a href="#logistic">分類に使う</a>
-    <a href="#choose">向くデータ・向かないデータ</a>
-    <a href="#read">結果の読み方</a>
-    <a href="#run">このスキルでの実行</a>
-    <a href="#words">用語</a>
+    <b>線形モデル</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
   </nav>
   <main>
     <h1>線形モデルは、変数に重みを掛けて足し合わせる</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
     <p class="lead">線形モデルは、「家賃 ＝ 基本額 ＋ 広さ × 係数 ＋ 築年数 × 係数」のように、変数ごとの重みを足し合わせて予測します。どの変数がどちら向きに、どれだけ効くかを係数で説明できるのが強みです。</p>
     <p>数値を予測するものを線形回帰、分類するものをロジスティック回帰と呼びます。このスキルは、目的変数を見て自動で使い分けます。</p>
-    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>数値の予測、2つに分類、3つ以上に分類</td></tr>
+        <tr><td>正解データ</td><td>必要（予測したい列）</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低40件、推奨200件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。変数ごとの効き目を、1つの数（係数）で示せる</td></tr>
+      </tbody>
+    </table></div>
 
-    <h2 id="fit">ずれの2乗の合計が最小になる直線を探す</h2>
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>ずれの2乗の合計が最小になる直線を探す</h4>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/fit.jpg" src="assets/fit.mp4" aria-label="直線の傾きを変えながら、ずれの2乗の合計が最小になる位置を探す動画"></video>
       <ol class="chapters" aria-label="場面を選ぶ">
@@ -36,26 +52,35 @@
         <li><button type="button" data-t="19.0">4. 谷の底が、最もよく合う直線</button></li>
       </ol>
     </figure>
+    <h4>分類に使う（ロジスティック回帰）</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/logistic.jpg" src="assets/logistic.mp4" aria-label="直線をS字の曲線に変えて確率を求め、0.5を境に2つに分ける動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 0か1を当てるのに、直線は合わない</button></li>
+        <li><button type="button" data-t="6.0">2. S字の曲線に通し、確率に変える</button></li>
+        <li><button type="button" data-t="12.0">3. 曲線の高さが、予測される確率</button></li>
+        <li><button type="button" data-t="20.0">4. 確率0.5を境に、2つに分ける</button></li>
+      </ol>
+    </figure>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>予測の式</h4>
     <p>式で書くと次のとおりです。<i>b</i> が切片、<i>w</i> が係数です。</p>
     <div class="formula"><math display="block"><mover><mi>y</mi><mo>^</mo></mover><mo>=</mo><mi>b</mi><mo>+</mo><msub><mi>w</mi><mn>1</mn></msub><msub><mi>x</mi><mn>1</mn></msub><mo>+</mo><msub><mi>w</mi><mn>2</mn></msub><msub><mi>x</mi><mn>2</mn></msub><mo>+</mo><mo>⋯</mo></math></div>
-
-    <h2 id="coef">係数の読み方</h2>
-    <p>係数は「<b>他の変数が同じなら</b>、その変数が1増えたときに予測がいくつ変わるか」を表します。</p>
+    <h4>計算例</h4>
+    <p>基本額（切片）が30,000円、係数が「広さ +1,000円」「築年数 −500円」「区 = A +8,000円」だとします。A区、40㎡、築10年の部屋なら、30,000 + 40 × 1,000 − 10 × 500 + 8,000 = 73,000円と予測します。</p>
+    <h4>オッズとは</h4>
+    <p>「起こる確率 ÷ 起こらない確率」です。確率80%なら、オッズは 0.8 ÷ 0.2 = 4 です。ロジスティック回帰の係数は、オッズの対数がいくつ変わるかを表します。</p>
     <div class="scroll"><table>
-      <thead><tr><th>変数</th><th>係数</th><th>読み方</th></tr></thead>
+      <thead><tr><th>係数</th><th>オッズの変化</th><th>向き</th></tr></thead>
       <tbody>
-        <tr><td>広さ（㎡）</td><td>+1,000円</td><td>同じ築年数・同じ区なら、1㎡広いと1,000円高い</td></tr>
-        <tr><td>築年数（年）</td><td>−500円</td><td>同じ広さ・同じ区なら、1年古いと500円安い</td></tr>
-        <tr><td>区 = A（0/1）</td><td>+8,000円</td><td>区に対応する列が1になると、その分だけ加わる</td></tr>
+        <tr><td>+0.7</td><td>約2倍（e の0.7乗）</td><td>起こりやすくなる</td></tr>
+        <tr><td>0</td><td>1倍</td><td>変わらない</td></tr>
+        <tr><td>−0.7</td><td>約半分</td><td>起こりにくくなる</td></tr>
       </tbody>
     </table></div>
-    <h3>大きさを比べるときは、単位に注意する</h3>
-    <p>「1㎡」と「1年」では単位が違うため、上の数字だけでは、どちらが重要かを比べられません。そこでレポートの図では、数値の変数を標準化し、「その変数が標準的な幅（1標準偏差）だけ動いたとき」の変化で並べています。元の単位での値は、別の表に載せています。</p>
-    <h3>似た変数があると、係数は当てにならない</h3>
-    <p>「契約月数」と「登録年」のように、ほぼ同じ意味の変数が両方あると、効き目をどちらに割り振るかが決まりません。係数が小さく見えたり、符号が逆になったりします。このスキルは、相関が0.9を超える組を見つけて知らせます。</p>
-    <div class="note"><p>係数は原因と結果の関係を示すものではありません。「広告費の係数が正」でも、売れる時期に広告を増やしただけかもしれません。</p></div>
-
-    <h2 id="penalty">係数の暴れを抑える（正則化）</h2>
+    <p>3つ以上のクラスに分ける場合は、クラスごとに係数の組を持ち、最も選ばれやすいクラスを答えます。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>係数の暴れを抑える（正則化）</h4>
     <p>件数に比べて変数が多いと、偶然のばらつきに合わせた極端な係数が付きます。係数が大きくなることに罰を与え、必要な分だけ残します。</p>
     <figure class="movie">
       <video controls muted playsinline preload="metadata" poster="assets/penalty.jpg" src="assets/penalty.mp4" aria-label="正則化を強めるにつれて係数が縮み、検証データの誤差が下がってから上がる動画"></video>
@@ -67,53 +92,129 @@
       </ol>
     </figure>
     <p>この方法はリッジ回帰（L2正則化）と呼ばれます。係数は少し0寄りになるため、「1㎡あたり正確にいくら」という推定では、控えめな値になる点に注意してください。</p>
+    <h4>似た変数があると、係数は当てにならない</h4>
+    <p>「契約月数」と「登録年」のように、ほぼ同じ意味の変数が両方あると、効き目をどちらに割り振るかが決まりません。係数が小さく見えたり、符号が逆になったりします。このスキルは、相関が0.9を超える組を見つけて知らせます。</p>
 
-    <h2 id="logistic">分類に使う（ロジスティック回帰）</h2>
-    <figure class="movie">
-      <video controls muted playsinline preload="metadata" poster="assets/logistic.jpg" src="assets/logistic.mp4" aria-label="直線をS字の曲線に変えて確率を求め、0.5を境に2つに分ける動画"></video>
-      <ol class="chapters" aria-label="場面を選ぶ">
-        <li><button type="button" data-t="0.0">1. 0か1を当てるのに、直線は合わない</button></li>
-        <li><button type="button" data-t="6.0">2. S字の曲線に通し、確率に変える</button></li>
-        <li><button type="button" data-t="12.0">3. 曲線の高さが、予測される確率</button></li>
-        <li><button type="button" data-t="20.0">4. 確率0.5を境に、2つに分ける</button></li>
-      </ol>
-    </figure>
-    <h3>オッズとは</h3>
-    <p>「起こる確率 ÷ 起こらない確率」です。確率80%なら、オッズは 0.8 ÷ 0.2 = 4 です。ロジスティック回帰の係数は、オッズの対数がいくつ変わるかを表します。</p>
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>説明しやすい。</b> 「広さが1㎡増えると1,000円高い」のように、効き目を1つの数で言える。</li>
+      <li><b>少ない件数でも安定する。</b> 決める値が変数の数ほどしかない。</li>
+      <li><b>計算が軽い。</b> 学習も予測も一瞬で終わる。</li>
+      <li><b>範囲の外にも延ばせる。</b> 直線の関係が続くなら、学習データより大きい値も予測できる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
     <div class="scroll"><table>
-      <thead><tr><th>係数</th><th>オッズの変化</th><th>向き</th></tr></thead>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
       <tbody>
-        <tr><td>+0.7</td><td>約2倍（e の0.7乗）</td><td>起こりやすくなる</td></tr>
-        <tr><td>0</td><td>1倍</td><td>変わらない</td></tr>
-        <tr><td>−0.7</td><td>約半分</td><td>起こりにくくなる</td></tr>
+        <tr><td>数十〜数百件の表</td><td>決める値が少ないため、少ない件数でも安定する</td></tr>
+        <tr><td>数値が中心で、関係がほぼ直線の表</td><td>足し算の形と合う</td></tr>
+        <tr><td>件数に比べて変数がやや多い表</td><td>正則化で、係数の暴れを抑えられる</td></tr>
       </tbody>
     </table></div>
-    <p>3つ以上のクラスに分ける場合は、クラスごとに係数の組を持ち、最も選ばれやすいクラスを答えます。</p>
-
-    <h2 id="choose">向くデータ・向かないデータ</h2>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
     <div class="scroll"><table>
-      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
       <tbody>
-        <tr><td>数十〜数百件</td><td>向く</td><td>決める値が少ないため、少ない件数でも安定する</td></tr>
-        <tr><td>係数で説明する必要がある</td><td>向く</td><td>変数ごとの効き目を1つの数で示せる</td></tr>
-        <tr><td>他の手法の実力を測りたい</td><td>向く</td><td>LightGBMなどがこれに勝てなければ、複雑な手法を使う理由がない</td></tr>
-        <tr><td>曲がった関係</td><td>不向き</td><td>「20℃前後で最も売れ、暑くても寒くても減る」のような山形は、直線で表せない</td></tr>
-        <tr><td>変数の組み合わせで決まる</td><td>不向き</td><td>「若くて、かつ初回の客だけ」のような条件は、掛け合わせた列を自分で作る必要がある</td></tr>
-        <tr><td>外れ値が多い</td><td>注意</td><td>ずれを2乗するため、極端な値に引っ張られる</td></tr>
+        <tr><td>係数で説明する必要がある</td><td>変数ごとの効き目を1つの数で示せる</td></tr>
+        <tr><td>他の手法の実力を測りたい</td><td>LightGBMなどがこれに勝てなければ、複雑な手法を使う理由がない</td></tr>
+        <tr><td>増え続けるデータを予測したい</td><td>直線を先へ延ばせる。ただし、その関係が続くことが前提になる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>直線でしか表せない。</b> 曲がった関係や、変数の組み合わせは、自分で列を作らないと扱えない。</li>
+      <li><b>外れ値に弱い。</b> ずれを2乗するため、極端な値に引っ張られる。</li>
+      <li><b>似た変数に弱い。</b> ほぼ同じ意味の変数が複数あると、係数の割り振りが定まらない。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>外れ値が多い表</td><td>ずれを2乗するため、極端な値に引っ張られる</td></tr>
+        <tr><td>ほぼ同じ意味の列が並ぶ表</td><td>係数を分け合い、大きさや符号が当てにならなくなる</td></tr>
+        <tr><td>画像・音声・文章</td><td>1画素や1文字の重みを足すだけでは、意味をとらえられない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>曲がった関係を予測したい</td><td>「20℃前後で最も売れ、暑くても寒くても減る」のような山形は、直線で表せない</td></tr>
+        <tr><td>変数の組み合わせで決まる</td><td>「若くて、かつ初回の客だけ」のような条件は、掛け合わせた列を自分で作る必要がある</td></tr>
       </tbody>
     </table></div>
     <p>曲がった関係が疑われる変数があると、解析結果に注意が出ます。その場合は <a href="../lightgbm/guide.html">LightGBM</a> と比べてください。</p>
 
-    <h2 id="read">結果の読み方</h2>
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>不動産</td><td>広さや築年数が、家賃にいくら効くかを説明する</td></tr>
+        <tr><td>マーケティング</td><td>広告費や価格と、売上との関係を数で示す</td></tr>
+        <tr><td>人事・調査</td><td>満足度と関わりの強い項目を調べる</td></tr>
+        <tr><td>医療・研究</td><td>年齢などの条件をそろえたうえで、検査値との関わりを調べる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>部屋ごとの広さ、築年数、駅からの距離、区と、家賃</td></tr>
+        <tr><td>分かること</td><td>1㎡あたり、1年あたりの家賃の違いと、その確からしさ</td></tr>
+        <tr><td>使い方</td><td>募集する部屋の家賃を決めるときの目安にし、根拠として係数を示す</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>最初に試して、他の手法と比べる基準にするのに向いています。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>係数で説明したい、件数が少ない</td><td><b>線形モデル</b></td></tr>
+        <tr><td>曲がった関係や組み合わせがあり、精度を優先したい</td><td><a href="../lightgbm/guide.html">LightGBM</a></td></tr>
+        <tr><td>係数より、条件のルールのほうが伝わる</td><td><a href="../decision-tree/guide.html">決定木</a></td></tr>
+        <tr><td>似た変数が多く、先にまとめたい</td><td><a href="../pca/guide.html">主成分分析</a></td></tr>
+        <tr><td>曜日や月の周期がある履歴から、この先を予測したい</td><td><a href="../holt-winters/guide.html">Holt-Winters法</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
     <ol>
       <li><b>判定を見る。</b> 平均やクラスの割合を答えるだけの基準より、良いかどうかを確かめます。基準に勝てないモデルの係数には意味がありません。</li>
       <li><b>95%区間を見る。</b> 図の帯が0をまたぐ変数は、増やす向きか減らす向きかもはっきりしていません。区間は、学習データを引き直して100回学習し直した結果から求めています。</li>
       <li><b>注意を読む。</b> 似た変数、曲がった関係、件数の不足を自動で調べています。</li>
     </ol>
+    <h4>係数の読み方</h4>
+    <p>係数は「<b>他の変数が同じなら</b>、その変数が1増えたときに予測がいくつ変わるか」を表します。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>変数</th><th>係数</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>広さ（㎡）</td><td>+1,000円</td><td>同じ築年数・同じ区なら、1㎡広いと1,000円高い</td></tr>
+        <tr><td>築年数（年）</td><td>−500円</td><td>同じ広さ・同じ区なら、1年古いと500円安い</td></tr>
+        <tr><td>区 = A（0/1）</td><td>+8,000円</td><td>区に対応する列が1になると、その分だけ加わる</td></tr>
+      </tbody>
+    </table></div>
+    <h4>大きさを比べるときは、単位に注意する</h4>
+    <p>「1㎡」と「1年」では単位が違うため、上の数字だけでは、どちらが重要かを比べられません。そこでレポートの図では、数値の変数を標準化し、「その変数が標準的な幅（1標準偏差）だけ動いたとき」の変化で並べています。元の単位での値は、別の表に載せています。</p>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>係数は原因と結果の関係を示すものではありません。「広告費の係数が正」でも、売れる時期に広告を増やしただけかもしれません。</p></div>
     <p>たくさんの変数を調べると、偶然だけでも区間が0をまたがない変数が出てきます。1つの変数だけを取り上げて結論にしないでください。</p>
 
-    <h2 id="run">このスキルでの実行</h2>
-    <p>Claudeに「家賃に何が効いているか、係数で説明して」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「家賃に何が効いているか、係数で説明して」</li>
+      <li>「線形回帰で売上を予測して」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <p>自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
 <pre><code># 1. 手法が求める形に変換する
 python references/data-conversion/scripts/convert.py data.csv --method linear --target 目的変数 --out prepared
 
@@ -123,8 +224,9 @@ python references/linear/scripts/train.py --data prepared --out results
 # 3. 新しいデータに当てはめる
 python references/linear/scripts/predict.py new.csv --model results --out output.csv</code></pre>
     <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+    <p>正則化の強さは自動で選ばれます。指定するときは、2のコマンドに <code>--penalty 10</code> のように付けます。</p>
 
-    <h2 id="words">用語</h2>
+    <h2 id="words">9. 用語</h2>
     <div class="scroll"><table>
       <thead><tr><th>用語</th><th>意味</th></tr></thead>
       <tbody>
