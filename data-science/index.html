@@ -12,6 +12,36 @@
     <h1>データサイエンス 解説一覧</h1>
     <p class="lead">手法の仕組みを、動画と文章で説明しています。見たい項目を選んでください。</p>
     <h2>解析手法</h2>
+    <a class="entry" href="references/decision-tree/guide.html">
+      <img src="references/decision-tree/assets/grow.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>決定木</h3>
+        <p>「はい・いいえ」の質問を重ねて予測する手法。判断のルールを、そのまま文章や図で示せる。</p>
+        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
+        <p><b>向くデータ</b>: 判断のルールを人が読み、現場で使いたい場合、条件の組み合わせで結果が変わるデータ</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/hdbscan/guide.html">
+      <img src="references/hdbscan/assets/density.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>HDBSCAN（密度によるグループ分け）</h3>
+        <p>点が密集している場所をグループとみなす手法。グループの数を決めなくてよく、どこにも属さない外れ値も分けられる。</p>
+        <p><b>できること</b>: 似たものどうしのグループ分け</p>
+        <p><b>向くデータ</b>: 細長い形や、大きさの違うグループ、外れ値が混ざったデータ、グループの数が見当もつかない場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/holt-winters/guide.html">
+      <img src="references/holt-winters/assets/parts.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>Holt-Winters法（時系列予測）</h3>
+        <p>過去の動きを「水準・傾向・周期」に分け、新しい値ほど重く見て、この先を何時点もまとめて予測する手法。</p>
+        <p><b>できること</b>: 時系列のこの先の予測</p>
+        <p><b>向くデータ</b>: 1行＝1時点の時系列（日・週・月ごとの売上や来客数など）、曜日や季節の周期がはっきりしたデータ、予測したい値の履歴しかない場合</p>
+        <p class="count">動画3本つきの解説を開く</p>
+      </div>
+    </a>
     <a class="entry" href="references/isolation-forest/guide.html">
       <img src="references/isolation-forest/assets/isolate.jpg" alt="" width="1280" height="720">
       <div>
@@ -59,6 +89,16 @@
         <p>多くの変数を、情報をなるべく失わずに少数の軸へまとめる手法。全体像の把握や可視化に使う。</p>
         <p><b>できること</b>: 多くの変数の要約</p>
         <p><b>向くデータ</b>: 互いに関連する数値の変数が多いデータ、2次元の図で全体像を見たい場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/random-forest/guide.html">
+      <img src="references/random-forest/assets/forest.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>ランダムフォレスト</h3>
+        <p>少しずつ違う決定木を数百本作り、平均や多数決で予測する手法。細かい調整なしで安定した精度が出やすい。</p>
+        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
+        <p><b>向くデータ</b>: 数百〜数万件の表データ、調整に手間をかけず、安定した予測がほしい場合、外れ値やノイズがあるデータ</p>
         <p class="count">動画2本つきの解説を開く</p>
       </div>
     </a>

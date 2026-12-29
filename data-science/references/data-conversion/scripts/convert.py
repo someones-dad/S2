@@ -3,6 +3,7 @@
 変換先の形は、手法の method.json にある "input" で決まる。
   layout      tabular_2d  : (件数, 特徴量数)
               sequence_3d : (件数, 時点数, 特徴量数)
+              series_2d   : (時点数, 系列数)。変換は series.py が行う
   categorical codes（0,1,2...の番号） / onehot（0/1の列に展開）
   missing     allow（NaNのまま） / impute（学習データの中央値で補う）
   scaling     none / standard（学習データの平均0・分散1にそろえる）
@@ -25,6 +26,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 import ds_common as ds  # noqa: E402
+import series  # noqa: E402
 
 SPLIT_NAMES = {0: "学習", 1: "検証", 2: "テスト"}
 warnings_list: list[str] = []
@@ -343,6 +345,10 @@ def convert(args) -> dict:
             ds.fail("--method を指定してください（一覧: scripts/profile_data.py --list）。")
         method = ds.get_method(args.method)
         spec, method_id = method["input"], method["id"]
+        if spec["layout"] == "series_2d":
+            return series.convert(args, spec, warnings_list, to_datetime, to_number, infer_kind)
+        if args.freq or args.aggregate:
+            ds.fail("--freq と --aggregate は、時系列をそのまま扱う手法（holt-winters）だけで使えます。")
         options = {k: getattr(args, k) for k in ("target", "time_col", "group_col", "window", "horizon")}
         if not method["requires_target"]:  # グループ分けや異常検知など、正解を使わない手法
             if args.window:
@@ -546,6 +552,8 @@ def main(argv=None) -> None:
     p.add_argument("--group-col", help="顧客・店舗・装置など、同じ対象を表す列")
     p.add_argument("--window", type=int, help="過去何時点を1件にまとめるか")
     p.add_argument("--horizon", type=int, default=1, help="何時点先を予測するか")
+    p.add_argument("--freq", choices=list(series.FREQ), help="時系列の手法で、行をまとめる単位")
+    p.add_argument("--aggregate", choices=["sum", "mean"], help="--freq でまとめるときの計算")
     p.add_argument("--vector-size", type=int, help="セル内のベクトルをそろえる長さ")
     p.add_argument("--split", choices=["auto", "random", "time", "group"], default="auto")
     p.add_argument("--valid-size", type=float, default=0.2)

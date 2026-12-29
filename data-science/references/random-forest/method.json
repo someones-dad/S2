@@ -1,0 +1,29 @@
+{
+  "id": "random-forest",
+  "name": "ランダムフォレスト",
+  "summary": "少しずつ違う決定木を数百本作り、平均や多数決で予測する手法。細かい調整なしで安定した精度が出やすい。",
+  "tasks": [
+    "regression",
+    "binary",
+    "multiclass"
+  ],
+  "requires_target": true,
+  "min_rows": 100,
+  "recommended_rows": 500,
+  "good_for": [
+    "数百〜数万件の表データ",
+    "調整に手間をかけず、安定した予測がほしい場合",
+    "外れ値やノイズがあるデータ"
+  ],
+  "not_for": [
+    "学習データの範囲を超える値の予測",
+    "数十万件以上の大規模データ（lightgbm が速い）"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "none"
+  }
+}

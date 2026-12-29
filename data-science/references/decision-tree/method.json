@@ -1,0 +1,28 @@
+{
+  "id": "decision-tree",
+  "name": "決定木",
+  "summary": "「はい・いいえ」の質問を重ねて予測する手法。判断のルールを、そのまま文章や図で示せる。",
+  "tasks": [
+    "regression",
+    "binary",
+    "multiclass"
+  ],
+  "requires_target": true,
+  "min_rows": 100,
+  "recommended_rows": 500,
+  "good_for": [
+    "判断のルールを人が読み、現場で使いたい場合",
+    "条件の組み合わせで結果が変わるデータ"
+  ],
+  "not_for": [
+    "精度を最優先する場合",
+    "なめらかな直線の関係が中心のデータ"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "none"
+  }
+}

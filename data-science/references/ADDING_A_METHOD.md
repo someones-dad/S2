@@ -22,7 +22,7 @@ references/<手法id>/
 
 | 項目 | 値 | 選び方 |
 |---|---|---|
-| `layout` | `tabular_2d` / `sequence_3d` | 時点の並びを直接扱う手法（LSTMなど）は `sequence_3d` |
+| `layout` | `tabular_2d` / `sequence_3d` / `series_2d` | 時点の並びを直接扱う手法（LSTMなど）は `sequence_3d`。系列を丸ごと受け取る手法（ARIMAなど）は `series_2d`（時点数, 系列数） |
 | `categorical` | `codes` / `onehot` | 番号の大小を意味として扱ってしまう手法（線形回帰、SVMなど）は `onehot` |
 | `missing` | `allow` / `impute` | 欠損を受け付けない手法は `impute` |
 | `scaling` | `none` / `standard` | 距離や勾配降下を使う手法は `standard` |
@@ -33,8 +33,8 @@ references/<手法id>/
 ## 2. 解析プログラム
 
 - 入力は `convert.py` の出力フォルダ（`X.npy`, `y.npy`, `split.npy`, `meta.json`）。独自に元データを読まない。
-- 評価・予測・レポートは `scripts/evaluation.py` の部品を使う。見本は、正解を使う手法が `references/linear/`、使わない手法が `references/kmeans/`。
-- テストデータは最後の評価だけに使い、単純な基準と比べる。正解を使わない手法では、関連を壊したデータと比べるなど、偶然でないことを確かめる。
+- 評価・予測・レポートは `scripts/evaluation.py` の部品を使う。見本は、正解を使う手法が `references/linear/`、使わない手法が `references/kmeans/`、時系列の手法が `references/holt-winters/`。木の手法は `scripts/trees.py`、グループ分けは `scripts/groups.py` も使える。
+- テストデータは最後の評価だけに使い、単純な基準と比べる。正解を使わない手法では、関連を壊したデータと比べるなど、偶然でないことを確かめる。時系列では、過去の時点に立った予測を繰り返して確かめる。
 - `scripts/ds_common.py` の `setup_plot()`（日本語フォント）と `fail()`（分かりやすいエラー）を使う。
 - 追加のライブラリは `requirements.txt` と、`scripts/ds_common.py` の `check_packages()` に加える。
 - 画面への出力もClaudeの入力になる。判定、主な指標、注意だけを短く出し、詳細はファイルに保存する。

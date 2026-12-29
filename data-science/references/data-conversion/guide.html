@@ -76,6 +76,10 @@
     <p>複数の店舗や装置がある場合は <code>--group-col</code> を指定します。別の店舗の値が1つの窓に混ざることを防ぎます。</p>
     <div class="note"><p>窓は「行の数」で数えます。日付が抜けていると、間隔の違うデータが混ざります。抜けている日を先に補ってください。</p></div>
 
+    <h3>系列を丸ごと渡す手法もある</h3>
+    <p><a href="../holt-winters/guide.html">Holt-Winters法</a>は、切り出しをせず、時系列をそのまま受け取ります。このときの形は (時点数, 系列数) です。3店舗の500日分なら (500, 3) になります。</p>
+    <p>変換では、日付の間隔（日・平日のみ・週・月など）を調べ、抜けている日を欠損として埋め、等間隔に並べます。1件ずつの明細は、<code>--freq day --aggregate sum</code> で日ごとの合計にまとめられます。</p>
+
     <h2 id="vector">長さと次元をそろえる</h2>
     <p>1件ごとに長さが違うデータや、画像のように縦横があるデータも、同じ長さのベクトルにします。</p>
     <figure class="movie">
@@ -108,18 +112,33 @@
     <h2 id="spec">手法ごとの仕様を読み、変換を切り替える</h2>
     <p>各手法のフォルダにある <code>method.json</code> に、受け取れる形が書かれています。変換プログラムはこれを読むため、手法が増えても同じコマンドで使えます。</p>
     <div class="scroll"><table>
-      <thead><tr><th>項目</th><th>選べる値</th><th>LightGBM</th><th>線形モデル</th><th>k-means</th><th>主成分分析</th><th>Isolation Forest</th></tr></thead>
+      <thead><tr><th>手法</th><th><code>layout</code><br>次元</th><th><code>categorical</code><br>カテゴリ</th><th><code>missing</code><br>欠損</th><th><code>scaling</code><br>大きさ</th></tr></thead>
       <tbody>
-        <tr><td><code>layout</code>（次元）</td><td><code>tabular_2d</code>: (件数, 特徴量数)<br><code>sequence_3d</code>: (件数, 時点数, 特徴量数)</td><td><code>tabular_2d</code></td><td><code>tabular_2d</code></td><td><code>tabular_2d</code></td><td><code>tabular_2d</code></td><td><code>tabular_2d</code></td></tr>
-        <tr><td><code>categorical</code>（カテゴリ）</td><td><code>codes</code>: 番号<br><code>onehot</code>: 0/1の列</td><td><code>codes</code></td><td><code>onehot</code></td><td><code>onehot</code></td><td><code>onehot</code></td><td><code>onehot</code></td></tr>
-        <tr><td><code>missing</code>（欠損）</td><td><code>allow</code>: そのまま<br><code>impute</code>: 学習データの中央値で補う</td><td><code>allow</code></td><td><code>impute</code></td><td><code>impute</code></td><td><code>impute</code></td><td><code>impute</code></td></tr>
-        <tr><td><code>scaling</code>（大きさ）</td><td><code>none</code>: 変えない<br><code>standard</code>: 平均0、標準偏差1にそろえる</td><td><code>none</code></td><td><code>standard</code></td><td><code>standard</code></td><td><code>standard</code></td><td><code>none</code></td></tr>
-        <tr><td><code>dtype</code>（型）</td><td><code>float32</code>、<code>float64</code></td><td><code>float64</code></td><td><code>float64</code></td><td><code>float64</code></td><td><code>float64</code></td><td><code>float64</code></td></tr>
+        <tr><td>LightGBM</td><td><code>tabular_2d</code></td><td><code>codes</code></td><td><code>allow</code></td><td><code>none</code></td></tr>
+        <tr><td>ランダムフォレスト</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>none</code></td></tr>
+        <tr><td>決定木</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>none</code></td></tr>
+        <tr><td>線形モデル</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>
+        <tr><td>Holt-Winters法</td><td><code>series_2d</code></td><td>—</td><td><code>allow</code></td><td>—</td></tr>
+        <tr><td>k-means</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>
+        <tr><td>HDBSCAN</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>
+        <tr><td>主成分分析</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>
+        <tr><td>Isolation Forest</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>none</code></td></tr>
+      </tbody>
+    </table></div>
+    <div class="scroll"><table>
+      <thead><tr><th>項目</th><th>値</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td><code>layout</code></td><td><code>tabular_2d</code></td><td>(件数, 特徴量数)</td></tr>
+        <tr><td></td><td><code>sequence_3d</code></td><td>(件数, 時点数, 特徴量数)。今ある手法では使っていない</td></tr>
+        <tr><td></td><td><code>series_2d</code></td><td>(時点数, 系列数)。時系列を切り分けず、丸ごと渡す</td></tr>
+        <tr><td><code>categorical</code></td><td><code>codes</code> / <code>onehot</code></td><td>番号にする / 0と1の列に広げる</td></tr>
+        <tr><td><code>missing</code></td><td><code>allow</code> / <code>impute</code></td><td>欠損のまま渡す / 学習データの中央値で補う</td></tr>
+        <tr><td><code>scaling</code></td><td><code>none</code> / <code>standard</code></td><td>そのまま / 平均0、標準偏差1にそろえる</td></tr>
       </tbody>
     </table></div>
 
     <h3>正解を使わない手法では</h3>
-    <p>k-means・主成分分析・Isolation Forestは当てたい答えを持たないため、変換の動きが次のように変わります。</p>
+    <p>k-means・HDBSCAN・主成分分析・Isolation Forestは当てたい答えを持たないため、変換の動きが次のように変わります。</p>
     <ul>
       <li><code>--target</code> は不要です。付けた場合、その列は計算から外します。</li>
       <li>学習・検証・テストに分けず、全件を使います。</li>

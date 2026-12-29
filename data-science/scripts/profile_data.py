@@ -10,17 +10,30 @@ import warnings
 
 import ds_common as ds
 
+import pandas as pd  # noqa: E402
+
+
+def looks_like_time(col) -> bool:
+    """日付らしい列か（「2025-04」「2025/4/1」「2025年4月」や、日時型）。"""
+    if pd.api.types.is_datetime64_any_dtype(col):
+        return True
+    text = col.dropna().astype(str)
+    return len(text) > 0 and bool(text.str.match(r"^(19|20)\d{2}[-/年.]\d{1,2}|^(19|20)\d{2}(0[1-9]|1[0-2])([0-3]\d)?$").all())
+
 
 def show_methods() -> None:
     for spec in ds.load_methods().values():
         print(f"- {spec['id']}: {spec['summary']}（{', '.join(spec['tasks'])}）")
 
 
-def judge(spec: dict, task: str | None, rows: int) -> tuple[str, list[str]]:
+def judge(spec: dict, task: str | None, rows: int, series: bool) -> tuple[str, list[str]]:
     """method.json の要件とデータを照合し、判定と理由を返す。"""
     if spec["requires_target"] != (task is not None):
         return "対象外", []
-    if task is not None and task not in spec["tasks"]:
+    if "forecast" in spec["tasks"]:
+        if not series:
+            return "不適", ["日時の列と、数値の目的変数が必要です"]
+    elif task is not None and task not in spec["tasks"]:
         return "不適", [f"{task} に対応していません"]
     if rows < spec["min_rows"]:
         return "不適", [f"{rows}件では少なすぎます（最低の目安 {spec['min_rows']}件）"]
@@ -30,13 +43,11 @@ def judge(spec: dict, task: str | None, rows: int) -> tuple[str, list[str]]:
 
 
 TASKS = {"regression": "数値の予測", "binary": "2分類", "multiclass": "多クラス分類",
-         "clustering": "グループ分け", "dimension_reduction": "変数の要約", "anomaly": "異常の発見"}
+         "clustering": "グループ分け", "dimension_reduction": "変数の要約", "anomaly": "異常の発見", "forecast": "時系列のこの先の予測"}
 MAX_COLUMNS = 40  # 表示する列の上限。出力が長くなりすぎるのを防ぐ
 
 
 def describe_columns(df, target) -> None:
-    import pandas as pd
-
     lines = []
     print("\n列名 | 型 | 欠損率 | 種類数 | 例")
     for name in df.columns:
@@ -83,7 +94,7 @@ def main() -> None:
         return
 
     df, array, y = ds.load_any(args.data, args.sheet)
-    task = None
+    task, series = None, False
     if df is not None:
         rows = len(df)
         print(f"表データ: {rows}行 × {df.shape[1]}列 / 重複行 {df.astype(str).duplicated().sum()}件")
@@ -93,15 +104,16 @@ def main() -> None:
             warnings.simplefilter("ignore")
             describe_columns(df, args.target)
         y = df[args.target] if args.target else None
+        if args.target and pd.api.types.is_numeric_dtype(y) and y.nunique() > 2:
+            series = any(looks_like_time(df[name]) for name in df.columns if name != args.target)
     else:
         rows = len(array)
         print(f"配列データ: 形 {array.shape} / 型 {array.dtype}")
         if array.ndim == 1:
-            print("1次元の系列です。変換時に --window で「過去何点から予測するか」を指定します。")
-            y = array
+            print("1次元の系列です。lightgbm などでは、変換時に --window で「過去何点から予測するか」を指定します。")
+            y, series = array, True
 
     if y is not None:
-        import pandas as pd
         task = ds.guess_task(y, windowed=array is not None and array.ndim == 1)
         s = pd.Series(y)
         print(f"\n推定した課題: {task}（目的変数の種類数 {s.nunique()}、欠損 {s.isna().sum()}件）")
@@ -111,7 +123,7 @@ def main() -> None:
             if share.min() < 0.05:
                 print("注意: 少数クラスが5%未満です。正解率だけで判断しないでください。")
 
-    judged = [(spec, *judge(spec, task, rows)) for spec in ds.load_methods().values()]
+    judged = [(spec, *judge(spec, task, rows, series)) for spec in ds.load_methods().values()]
     print("\n手法の候補:")
     for spec, verdict, reasons in sorted(judged, key=lambda item: item[1] != "適合"):
         if verdict in ("適合", "注意"):

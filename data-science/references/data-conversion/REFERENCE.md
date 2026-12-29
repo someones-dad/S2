@@ -5,6 +5,7 @@
 | データ | 指定 |
 |---|---|
 | 1行＝1時点の時系列 | `--time-col 日付 --window 過去の行数 --horizon 何行先`。複数系列なら `--group-col 店舗` も |
+| 値の履歴からこの先を予測（`holt-winters`） | `--time-col 日付` だけ。窓は使わない。明細なら `--freq day --aggregate sum` |
 | 1次元の配列 | `--window 14`（配列の値自体を予測） |
 | 2次元以上の配列・画像 | `--target-file y.npy`（npzに `X` と `y` があれば不要） |
 | セル内が `[1,2,3]` のベクトル | `--vector-size 長さ`（省略時は最大長） |

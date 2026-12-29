@@ -6,7 +6,7 @@ from pathlib import Path
 import build_index
 
 ROOT = Path(__file__).resolve().parent.parent
-ALLOWED = {"layout": {"tabular_2d", "sequence_3d"}, "categorical": {"codes", "onehot"},
+ALLOWED = {"layout": {"tabular_2d", "sequence_3d", "series_2d"}, "categorical": {"codes", "onehot"},
            "missing": {"allow", "impute"}, "scaling": {"none", "standard"}, "dtype": {"float32", "float64"}}
 
 

@@ -1,0 +1,27 @@
+{
+  "id": "holt-winters",
+  "name": "Holt-Winters法（時系列予測）",
+  "summary": "過去の動きを「水準・傾向・周期」に分け、新しい値ほど重く見て、この先を何時点もまとめて予測する手法。",
+  "tasks": [
+    "forecast"
+  ],
+  "requires_target": true,
+  "min_rows": 30,
+  "recommended_rows": 100,
+  "good_for": [
+    "1行＝1時点の時系列（日・週・月ごとの売上や来客数など）",
+    "曜日や季節の周期がはっきりしたデータ",
+    "予測したい値の履歴しかない場合"
+  ],
+  "not_for": [
+    "価格や天気など、ほかの変数の影響を使いたい場合（窓を作って lightgbm）",
+    "急に状況が変わった直後のデータ"
+  ],
+  "input": {
+    "layout": "series_2d",
+    "dtype": "float64",
+    "categorical": "codes",
+    "missing": "allow",
+    "scaling": "none"
+  }
+}

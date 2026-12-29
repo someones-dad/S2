@@ -1,0 +1,27 @@
+{
+  "id": "hdbscan",
+  "name": "HDBSCAN（密度によるグループ分け）",
+  "summary": "点が密集している場所をグループとみなす手法。グループの数を決めなくてよく、どこにも属さない外れ値も分けられる。",
+  "tasks": [
+    "clustering"
+  ],
+  "requires_target": false,
+  "min_rows": 100,
+  "recommended_rows": 300,
+  "good_for": [
+    "細長い形や、大きさの違うグループ",
+    "外れ値が混ざったデータ",
+    "グループの数が見当もつかない場合"
+  ],
+  "not_for": [
+    "変数が十数個を超えるデータ（先に pca で要約）",
+    "全員を必ずどこかのグループに入れたい場合"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "standard"
+  }
+}

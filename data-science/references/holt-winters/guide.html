@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holt-Winters法の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>Holt-Winters法の仕組み</b>
+    <a href="#parts">3つに分ける</a>
+    <a href="#weights">新しい値の重み</a>
+    <a href="#backtest">精度の確かめ方</a>
+    <a href="#fit">向くデータ・向かないデータ</a>
+    <a href="#read">結果の読み方</a>
+    <a href="#run">このスキルでの実行</a>
+    <a href="#words">用語</a>
+  </nav>
+  <main>
+    <h1>Holt-Winters法は、3つの動きに分けて先を読む</h1>
+    <p class="lead">Holt-Winters法は、時系列を「水準」「傾向」「周期」に分けて追いかけ、この先の値を予測する手法です。予測したい値の履歴だけがあれば使えます。</p>
+    <p>来月の売上や、来週の来客数のように、日付と数値が並んだデータに使います。</p>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+
+    <h2 id="parts">水準・傾向・周期に分けて、足し合わせる</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/parts.jpg" src="assets/parts.mp4" aria-label="売上を水準・傾向・周期に分け、先へ延ばして足し合わせ、2週間先まで予測する動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. この先2週間の売上を知りたい</button></li>
+        <li><button type="button" data-t="3.6">2. 上下をならした「水準」を追いかける</button></li>
+        <li><button type="button" data-t="10.6">3. 水準からの差に、「周期」が現れる</button></li>
+        <li><button type="button" data-t="16.6">4. 水準の増え方が「傾向」</button></li>
+        <li><button type="button" data-t="23.1">5. 周期を足し戻すと、予測になる</button></li>
+      </ol>
+    </figure>
+    <div class="scroll"><table>
+      <thead><tr><th>部品</th><th>意味</th><th>売上の例</th></tr></thead>
+      <tbody>
+        <tr><td>水準</td><td>上下をならした、今の高さ</td><td>最近は1日あたり約80万円</td></tr>
+        <tr><td>傾向</td><td>水準の増え方・減り方</td><td>1日に約0.3万円ずつ増えている</td></tr>
+        <tr><td>周期</td><td>決まった間隔で繰り返す上下</td><td>土曜は水準より約12万円高い</td></tr>
+      </tbody>
+    </table></div>
+    <p>売上が大きくなるほど上下も大きくなるデータでは、「土曜は15%高い」のように、足し算ではなく比率で表します。周期や傾向を入れるか、比率で表すかは、過去のデータで比べて自動で選びます。</p>
+
+    <h2 id="weights">新しい値ほど、重く見る</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/weights.jpg" src="assets/weights.mp4" aria-label="重みの大小で、水準が変化に追いつく速さと、偶然に振り回される度合いが変わることを示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 新しい値ほど、重く見る</button></li>
+        <li><button type="button" data-t="6.5">2. 重みが小さいと、変化に遅れる</button></li>
+        <li><button type="button" data-t="13.0">3. 重みが大きいと、偶然に振り回される</button></li>
+        <li><button type="button" data-t="19.5">4. ちょうどよい重みを、データで選ぶ</button></li>
+      </ol>
+    </figure>
+    <p>新しい値 <i>y</i> を見るたびに、水準 <i>l</i> を次の式で直します。<i>α</i> が0〜1の重みです。ここでは、傾向と周期を省いて示します。</p>
+    <div class="formula"><math display="block"><msub><mi>l</mi><mtext>新</mtext></msub><mo>=</mo><msub><mi>l</mi><mtext>前</mtext></msub><mo>+</mo><mi>α</mi><mrow><mo stretchy="false">(</mo><mi>y</mi><mo>−</mo><msub><mi>l</mi><mtext>前</mtext></msub><mo stretchy="false">)</mo></mrow></math></div>
+    <h3>計算例</h3>
+    <p>水準が80、α が0.3のとき、今日の売上が90なら、新しい水準は 80 + 0.3 × (90 − 80) = 83 です。予測が外れた分の3割だけ、水準を動かします。</p>
+
+    <h2 id="backtest">過去に立って、何度も試す</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/backtest.jpg" src="assets/backtest.mp4" aria-label="過去の時点から先を予測して実際と比べることを繰り返し、単純な予測と比較し、幅を示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 過去に立って、先を予測してみる</button></li>
+        <li><button type="button" data-t="6.0">2. 立つ日をずらして、何度も試す</button></li>
+        <li><button type="button" data-t="15.5">3. 単純な予測と比べる</button></li>
+        <li><button type="button" data-t="22.5">4. 外れる幅も一緒に示す</button></li>
+      </ol>
+    </figure>
+    <p>これを「バックテスト」と呼びます。時系列では、データを無作為に分けると未来の情報が混ざるため、必ず時間の順に試します。このスキルでは最大12回試し、前半の回で部品の組み合わせを選び、後半の回だけで精度を測ります。</p>
+    <p>比べる相手は、「直前の値をそのまま使う」と「1周期前の値をそのまま使う」の2つです。簡単に見えて、意外に手ごわい相手です。</p>
+
+    <h2 id="fit">向くデータ・向かないデータ</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>曜日や月の繰り返しがある売上・来客数</td><td>向く</td><td>周期を直接扱える</td></tr>
+        <tr><td>予測したい値の履歴しかない</td><td>向く</td><td>ほかの変数が要らない</td></tr>
+        <tr><td>天気や価格の影響も使いたい</td><td>不向き</td><td>過去を特徴量にして <a href="../lightgbm/guide.html">LightGBM</a> などを使う</td></tr>
+        <tr><td>値上げや移転などで、急に状況が変わった直後</td><td>不向き</td><td>新しい動きに慣れるまで、データがたまるのを待つ必要がある</td></tr>
+        <tr><td>株価のように、次の動きが読めないもの</td><td>不向き</td><td>「直前の値」を上回れないことがほとんど</td></tr>
+        <tr><td>ほとんどが0で、たまに売れる商品</td><td>不向き</td><td>水準も周期も定まらない。週や月にまとめると使えることがある</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">結果の読み方</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>判定</td><td>単純な予測に何回中何回勝ったか。回数が少なければ参考にとどめる</td></tr>
+        <tr><td>80%の幅</td><td>これまでと同じ動きが続けば、10回中8回ほど実際の値が入る範囲。先へ行くほど広がる</td></tr>
+        <tr><td>幅に入った割合</td><td>過去の予測で、実際に幅に入った割合。80%より大きく低ければ、幅を信用しすぎない</td></tr>
+        <tr><td>1周期の形</td><td>どの曜日・月が高いか。今後も同じ形が続くという前提で使われる</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note"><p>予測には、これから行う値上げや催事などの予定は含まれません。予定があるときは、その分を人が上乗せして考えます。日次データでは1週間の周期だけを扱うため、年末年始のような年1回の動きも含まれません。</p></div>
+
+    <h2 id="run">このスキルでの実行</h2>
+    <p>Claudeに「来月の売上を予測して」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 1. 手法が求める形に変換する
+python references/data-conversion/scripts/convert.py data.csv --method holt-winters --target 売上 --time-col 日付 --out prepared
+
+# 2. 解析し、レポートを作る
+python references/holt-winters/scripts/train.py --data prepared --out results</code></pre>
+    <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+    <p>何時点先まで予測するかは、2のコマンドに <code>--steps 30</code> のように付けます。店舗が複数あるときは、1のコマンドに <code>--group-col 店舗</code> を付けます。1件ずつの明細なら、<code>--freq day --aggregate sum</code> で日ごとの合計にまとめられます。</p>
+
+    <h2 id="words">用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>指数平滑法</td><td>新しい値ほど重く、古い値ほど軽くして平均する方法。Holt-Winters法はその仲間</td></tr>
+        <tr><td>バックテスト</td><td>過去の時点に立って予測し、実際と比べること</td></tr>
+        <tr><td>MAE</td><td>予測と実際の差の、平均的な大きさ</td></tr>
+        <tr><td>減衰する傾向</td><td>先へ行くほど増え方を弱めること。遠い先の予測が極端になるのを防ぐ</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

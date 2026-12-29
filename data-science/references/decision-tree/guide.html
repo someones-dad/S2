@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>決定木の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>決定木の仕組み</b>
+    <a href="#grow">質問の選び方</a>
+    <a href="#size">木の大きさ</a>
+    <a href="#fit">向くデータ・向かないデータ</a>
+    <a href="#read">結果の読み方</a>
+    <a href="#run">このスキルでの実行</a>
+    <a href="#words">用語</a>
+  </nav>
+  <main>
+    <h1>決定木は、質問を重ねて答えにたどり着く</h1>
+    <p class="lead">決定木は、「契約が24か月以下？」のような質問に順に答えていくと、予測にたどり着く手法です。作った木は、そのまま判断のルールとして読めます。</p>
+    <p>数値の予測にも、分類にも使えます。解約を例に、質問がどう選ばれるかを見ていきます。</p>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+
+    <h2 id="grow">最もよく分かれる質問を、1つずつ選ぶ</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/grow.jpg" src="assets/grow.mp4" aria-label="契約月数の区切る位置を動かして最も混ざりの少ない位置を選び、質問をつないで木を作る動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 解約する人を、質問で見分けたい</button></li>
+        <li><button type="button" data-t="3.6">2. 区切る位置を全て試す</button></li>
+        <li><button type="button" data-t="10.6">3. いちばん混ざりが減る質問を採用</button></li>
+        <li><button type="button" data-t="14.7">4. 分けた先で、同じことを繰り返す</button></li>
+        <li><button type="button" data-t="19.7">5. 質問をつなぐと、1本の木になる</button></li>
+      </ol>
+    </figure>
+    <p>混ざり具合は「ジニ不純度」で測ります。あるまとまりの中で、クラス <i>k</i> の割合を <i>p<sub>k</sub></i> とすると、次の式になります。</p>
+    <div class="formula"><math display="block"><mi>G</mi><mo>=</mo><mn>1</mn><mo>−</mo><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>p</mi><mi>k</mi><mn>2</mn></msubsup></math></div>
+    <h3>計算例</h3>
+    <p>継続と解約が半々なら、1 − (0.5² + 0.5²) = 0.5 で、最も混ざった状態です。9割が解約なら、1 − (0.9² + 0.1²) = 0.18 です。全員が解約なら0になります。</p>
+    <p>区切ったあとの左右それぞれで求め、件数で重みをつけて平均します。この値が最も小さくなる質問が選ばれます。数値の予測では、ジニ不純度の代わりに、平均からのずれの2乗を使います。</p>
+
+    <h2 id="size">大きくしすぎると、例外まで覚えてしまう</h2>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/size.jpg" src="assets/size.mp4" aria-label="ルールの数を増やすと学習データの間違いは減るが、新しいデータの間違いは増えることを示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. ルールは、いくらでも増やせる</button></li>
+        <li><button type="button" data-t="9.5">2. 新しいデータで試すと、逆に悪くなる</button></li>
+        <li><button type="button" data-t="15.6">3. ちょうどよい大きさで止める</button></li>
+      </ol>
+    </figure>
+    <p>このスキルでは、次の2つで大きくなりすぎるのを防ぎます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>設定</th><th>意味</th><th>初期値</th></tr></thead>
+      <tbody>
+        <tr><td><code>--max-leaves</code></td><td>ルールの数の上限。この範囲で、検証データの誤差がほぼ最小（1%以内）になる最も小さい木を選ぶ</td><td>12</td></tr>
+        <tr><td><code>--min-leaf</code></td><td>1つのルールに当てはまる最低の件数</td><td>学習データの1%（最低10件）</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="fit">向くデータ・向かないデータ</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>状況</th><th>向き・不向き</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>現場の人が、ルールを見て判断したい</td><td>向く</td><td>質問の順にたどるだけで使える</td></tr>
+        <tr><td>「若くて、かつ利用が少ない」のような組み合わせが効く</td><td>向く</td><td>質問を重ねることで、組み合わせを自然に表せる</td></tr>
+        <tr><td>外れ値がある、単位がばらばら</td><td>向く</td><td>大小の順番しか使わないため、影響を受けにくい</td></tr>
+        <tr><td>精度を最優先したい</td><td>不向き</td><td>木1本では粗い。<a href="../random-forest/guide.html">ランダムフォレスト</a>か <a href="../lightgbm/guide.html">LightGBM</a> を使う</td></tr>
+        <tr><td>一定の割合で増える関係が中心</td><td>不向き</td><td>階段状にしか表せない。<a href="../linear/guide.html">線形モデル</a>が合う</td></tr>
+        <tr><td>売上が伸び続けるなど、過去にない値を予測したい</td><td>不向き</td><td>学習データの範囲を超える値は出せない</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">結果の読み方</h2>
+    <p>レポートの「ルールの一覧」には、学習データとテストデータでの値が並んでいます。見るところは3つです。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>学習とテストの値の差</td><td>近ければ、新しいデータでも当てはまると期待できる。大きく違えば、偶然を拾ったルールの疑いがある</td></tr>
+        <tr><td>テストの件数</td><td>数件しかないルールは、割合が大きくぶれる</td></tr>
+        <tr><td>最初の質問の安定度</td><td>データを引き直して30回作り直し、同じ変数が選ばれた回数。少なければ、別の木でも同じくらい当たる</td></tr>
+      </tbody>
+    </table></div>
+    <div class="note"><p>ルールは「当てはまる人に解約が多い」という関連を示すもので、原因ではありません。問い合わせを受けないようにしても、解約が減るとは限りません。</p></div>
+
+    <h2 id="run">このスキルでの実行</h2>
+    <p>Claudeに「解約する人の特徴を、ルールの形で知りたい」のように頼みます。 自分で実行する場合は、<code>data-science</code> フォルダで次のコマンドを使います。</p>
+<pre><code># 1. 手法が求める形に変換する
+python references/data-conversion/scripts/convert.py data.csv --method decision-tree --target 解約 --out prepared
+
+# 2. 解析し、レポートを作る
+python references/decision-tree/scripts/train.py --data prepared --out results
+
+# 3. 新しいデータに当てはめる
+python references/decision-tree/scripts/predict.py new.csv --model results --out output.csv</code></pre>
+    <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+    <p>ルールを減らして読みやすくするときは、2のコマンドに <code>--max-leaves 6</code> のように付けます。</p>
+
+    <h2 id="words">用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>葉</td><td>質問が終わる行き着く先。葉1つが、ルール1つにあたる</td></tr>
+        <tr><td>ジニ不純度</td><td>まとまりの中の混ざり具合。0なら全員が同じクラス</td></tr>
+        <tr><td>過学習</td><td>学習データの例外まで覚え、新しいデータに合わなくなること</td></tr>
+        <tr><td>検証データ</td><td>設定を選ぶために、学習から分けておくデータ</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

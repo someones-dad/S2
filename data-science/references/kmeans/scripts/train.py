@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 import ds_common as ds  # noqa: E402
 import evaluation as ev  # noqa: E402
+from groups import Profile  # noqa: E402
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -93,20 +94,11 @@ def main() -> None:
     if near and not args.k:
         notes.append(f"{'、'.join(near)}グループでも、まとまりはほぼ同じです。使い道に合う数を選んでください。")
 
-    # 各グループの特徴（元の単位の平均。0/1の列は割合）
-    stats = json.loads((data / "transform.json").read_text(encoding="utf-8"))["stats"]
-    flag = np.array([bool(np.isin(X[:, j], (0, 1)).all()) for j in range(len(names))])
-    original = np.column_stack([X[:, j] if flag[j] else X[:, j] * stats[n]["std"] + stats[n]["mean"]
-                                for j, n in enumerate(names)])
-    profile = pd.DataFrame({"変数": names, "全体": original.mean(axis=0),
-                            **{f"グループ{c + 1}": original[labels == c].mean(axis=0) for c in range(k)}})
-    spread = np.where(X.std(axis=0) > 1e-9, X.std(axis=0), 1)
-    gap = np.array([(X[labels == c].mean(axis=0) - X.mean(axis=0)) / spread for c in range(k)])
-
+    profile = Profile(X, labels, names, data)
     distance = np.linalg.norm(X - centers[labels], axis=1)
     pd.DataFrame({"元データの行番号（0始まり）": row_index, "グループ": labels + 1, "中心からの距離": distance}).sort_values(
         "元データの行番号（0始まり）").to_csv(out / "clusters.csv", index=False, encoding="utf-8-sig")
-    profile.to_csv(out / "profile.csv", index=False, encoding="utf-8-sig")
+    profile.table.to_csv(out / "profile.csv", index=False, encoding="utf-8-sig")
     (out / "model.json").write_text(json.dumps({"centers": centers.tolist()}), encoding="utf-8")
     shutil.copyfile(data / "transform.json", out / "transform.json")
     (out / "metrics.json").write_text(json.dumps(
@@ -116,44 +108,12 @@ def main() -> None:
     print("判定:", verdict)
     print(f"まとまり（シルエット係数）{quality[k]:.3f} / 関連のないデータでは {null:.3f} / 分け方の安定度 {stable:.2f}（1が最良）")
     print("グループ数ごとのまとまり:", "、".join(f"{c}={q:.3f}" for c, q in quality.items()))
-    for c in range(k):
-        top = np.argsort(-np.abs(gap[c]))[:4]
-        features = "、".join(f"{names[j]} {ds.short(profile.iloc[j, c + 2])}（全体{ds.short(profile['全体'][j])}）" for j in top)
-        print(f"  グループ{c + 1}: {sizes[c]}件（{sizes[c] / len(X):.0%}） {features}")
+    profile.show()
     for note in notes:
         print("注意:", note)
 
     report = ev.Report(out, "k-means 解析結果", meta)
-    from matplotlib.colors import LinearSegmentedColormap
-    from sklearn.decomposition import PCA
-    show = np.argsort(-np.abs(gap).max(axis=0))[:20]
-    fig, ax = report.plt.subplots(figsize=(min(10, 3.5 + 1.1 * k), 0.42 * len(show) + 1.4))
-    ax.imshow(gap[:, show].T, cmap=LinearSegmentedColormap.from_list("d", [ds.BLUE, "#efefef", ds.ORANGE]),
-              vmin=-2, vmax=2, aspect="auto")
-    for i, j in enumerate(show):
-        for c in range(k):
-            ax.text(c, i, ds.short(profile.iloc[j, c + 2]), ha="center", va="center", fontsize=9)
-    ax.set_xticks(range(k), [f"グループ{c + 1}\n{sizes[c]}件" for c in range(k)])
-    ax.set_yticks(range(len(show)), [names[j] for j in show])
-    ax.grid(False)
-    report.figure(fig, "profile.png", "各グループの特徴",
-                  "数字は平均（0/1の列は割合）です。オレンジは全体より高く、青は低いことを表します。色の濃い変数が、そのグループの特徴です。")
-    if X.shape[1] >= 2:
-        flat = PCA(2, random_state=args.seed).fit(X)
-        xy, columns = flat.transform(X), min(k, 3)
-        rows = -(-k // columns)
-        fig, axes = report.plt.subplots(rows, columns, figsize=(8, 8 / columns * rows), squeeze=False, sharex=True, sharey=True)
-        for c, ax in enumerate(axes.flat):
-            ax.set(xticks=[], yticks=[])
-            if c >= k:
-                ax.axis("off")
-                continue
-            ax.scatter(*xy.T, s=5, color="#d9d9d9", lw=0)
-            ax.scatter(*xy[labels == c].T, s=7, color=ds.BLUE, lw=0)
-            ax.set_title(f"グループ{c + 1}", fontsize=11)
-        report.figure(fig, "map.png", "グループの位置",
-                      f"全変数を2つの軸に縮めた図です（元の情報の{flat.explained_variance_ratio_.sum():.0%}）。"
-                      "縮める際に失われた情報があるため、図の上で重なっていても、実際には離れていることがあります。")
+    profile.figures(report, args.seed)
     fig, ax = report.plt.subplots(figsize=(8, 3.4))
     ax.plot(list(quality), list(quality.values()), color=ds.BLUE, lw=2, marker="o")
     ax.axhline(null, color=ds.SUB, lw=1, ls="--")
