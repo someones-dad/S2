@@ -15,5 +15,12 @@
     "掛け算や曲線の関係が中心の問題",
     "順番や運が結果を左右する問題（dynamic-programming / mcts）"
   ],
+  "fit": {
+    "goal=optimize": "+1 制約と目的を式で書ければ、最善を計算できる",
+    "decide=pick": "+5 予算や人数の制約を守る、最も良い組み合わせが求まる",
+    "decide=stages": "-1 運や順番が絡む問題は苦手",
+    "decide=route": "-1 順番の問題は苦手",
+    "decide=game": "x 式で書けない問題には使えない"
+  },
   "input": null
 }

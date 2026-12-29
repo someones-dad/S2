@@ -17,6 +17,15 @@
     "価格や天気など、ほかの変数の影響を使いたい場合（窓を作って lightgbm）",
     "急に状況が変わった直後のデータ"
   ],
+  "fit": {
+    "goal=forecast": "+2 値の履歴だけで、何時点も先まで予測できる",
+    "period=yes": "+3 曜日や季節の周期を扱える",
+    "period=no": "+0",
+    "period=unsure": "+2 傾向と周期の両方を扱える",
+    "style=simple": "+2 水準・傾向・周期に分けて説明できる",
+    "style=unsure": "+1 仕組みが分かりやすい",
+    "others=yes": "-1 ほかの項目の影響は使えない"
+  },
   "input": {
     "layout": "series_2d",
     "dtype": "float64",

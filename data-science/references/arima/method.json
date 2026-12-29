@@ -16,6 +16,14 @@
     "周期がはっきりしたデータ（sarima か holt-winters）",
     "ほかの変数の影響を使いたい場合"
   ],
+  "fit": {
+    "goal=forecast": "+1 直近の動きが尾を引く時系列に強い",
+    "period=no": "+4 周期のない時系列に向く",
+    "period=yes": "x 周期を扱えない",
+    "period=unsure": "-1 周期があると扱えない",
+    "style=formula": "+2 式と検定で、予測の根拠を示せる",
+    "others=yes": "-1 ほかの項目の影響は使えない"
+  },
   "input": {
     "layout": "series_2d",
     "dtype": "float64",

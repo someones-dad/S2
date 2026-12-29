@@ -14,5 +14,14 @@
     "最善であることの証明が必要な問題",
     "小さく、厳密に解ける問題（dynamic-programming）"
   ],
+  "fit": {
+    "goal=optimize": "+0",
+    "decide=pick": "x 式で書ける問題は optimization が確実",
+    "decide=game": "+5 試しながら、有望な手を探せる",
+    "count=many": "+5 数が多くても、良い順番を探せる（最善の証明はできない）",
+    "count=few": "+2 数が増えても使えるが、最善の証明はできない",
+    "count=unsure": "+2 19個以上でも使える",
+    "decide=stages": "+1 状態が多すぎるときの代わりになる"
+  },
   "input": null
 }

@@ -17,6 +17,13 @@
     "2周期に満たない短いデータ",
     "ほかの変数の影響を使いたい場合"
   ],
+  "fit": {
+    "goal=forecast": "+1 直近の動きが尾を引く時系列に強い",
+    "period=yes": "+3 曜日や季節の周期を扱える",
+    "period=no": "x 周期がないなら arima で足りる",
+    "style=formula": "+4 式と検定で、予測の根拠を示せる",
+    "others=yes": "-1 ほかの項目の影響は使えない"
+  },
   "input": {
     "layout": "series_2d",
     "dtype": "float64",

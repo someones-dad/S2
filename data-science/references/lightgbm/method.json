@@ -2,12 +2,48 @@
   "id": "lightgbm",
   "name": "LightGBM（勾配ブースティング決定木）",
   "summary": "小さな決定木を順に足し、前の誤差を直していく予測手法。表データの回帰・分類の第一候補。",
-  "tasks": ["regression", "binary", "multiclass"],
+  "tasks": [
+    "regression",
+    "binary",
+    "multiclass"
+  ],
   "requires_target": true,
   "min_rows": 100,
   "recommended_rows": 1000,
-  "good_for": ["数値とカテゴリが混ざった表データ", "欠損があるデータ", "非線形な関係や変数の組み合わせ", "効いている変数を知りたい場合"],
-  "not_for": ["学習範囲を超える外挿（伸び続ける売上など）", "画像・音声・文章を生のまま扱う場合", "数十件程度の少量データ", "係数の形で関係を説明したい場合"],
+  "good_for": [
+    "数値とカテゴリが混ざった表データ",
+    "欠損があるデータ",
+    "非線形な関係や変数の組み合わせ",
+    "効いている変数を知りたい場合"
+  ],
+  "not_for": [
+    "学習範囲を超える外挿（伸び続ける売上など）",
+    "画像・音声・文章を生のまま扱う場合",
+    "数十件程度の少量データ",
+    "係数の形で関係を説明したい場合"
+  ],
+  "fit": {
+    "goal=predict": "+2 表データの予測で第一候補になる",
+    "want=accuracy": "+3 高い精度が出やすい",
+    "want=easy": "+1 初期設定でも精度が出やすい",
+    "want=formula": "-2 係数の形では説明できない",
+    "want=rules": "-2 判断の道筋は人が読めない",
+    "want=unsure": "+3 変数の組み合わせや曲がった関係も自動でとらえ、効いた変数も分かる",
+    "goal=predict&rows=small": "-3 件数が少ないと、過学習しやすい",
+    "goal=predict&rows=large": "+2 件数が多くても速い",
+    "goal=forecast": "+0",
+    "others=yes": "+7 価格や天気など、ほかの項目も予測に使える",
+    "others=no": "x 値の履歴だけなら、時系列の専用の手法が向く",
+    "goal=forecast&others=unsure": "-1 過去の値を特徴量に直す準備が要る",
+    "goal=anomaly": "+0",
+    "goal=anomaly&labels=yes": "+6 過去の異常の記録から、見分け方を学べる",
+    "goal=anomaly&labels=no": "x 異常の記録がないと学習できない",
+    "goal=anomaly&labels=unsure": "x 異常の記録が要る",
+    "want=select": "-1 項目を自動で絞る仕組みではない",
+    "goal=predict&types=mixed": "+1 連続値とカテゴリを、そのまま一緒に扱える",
+    "goal=predict&types=category": "+1 カテゴリを、列を増やさずに扱える",
+    "goal=predict&levels=many": "+1 種類の多いカテゴリも、全て使える"
+  },
   "input": {
     "layout": "tabular_2d",
     "dtype": "float64",

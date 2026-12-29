@@ -19,6 +19,20 @@
     "学習データの範囲を超える値の予測",
     "数十万件以上の大規模データ（lightgbm が速い）"
   ],
+  "fit": {
+    "goal=predict": "+2 多くの表データで安定した精度が出る",
+    "want=accuracy": "+2 調整なしでも良い精度が出やすい",
+    "want=easy": "+5 細かい調整がほとんど要らない",
+    "want=formula": "-2 係数の形では説明できない",
+    "want=rules": "-2 数百本の木なので、ルールとしては読めない",
+    "want=unsure": "+2 調整なしで安定する",
+    "goal=predict&rows=small": "+1 数百件でも比較的安定する",
+    "goal=predict&rows=large": "-3 件数が多いと遅い",
+    "goal=anomaly": "+0",
+    "goal=anomaly&labels=yes": "+4 異常の記録から学べて、調整も少ない",
+    "goal=anomaly&labels=no": "x 異常の記録がないと学習できない",
+    "goal=anomaly&labels=unsure": "x 異常の記録が要る"
+  },
   "input": {
     "layout": "tabular_2d",
     "dtype": "float64",

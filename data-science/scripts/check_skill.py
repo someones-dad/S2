@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 import build_index
+import recommend
 
 ROOT = Path(__file__).resolve().parent.parent
 ALLOWED = {"layout": {"tabular_2d", "sequence_3d", "series_2d"}, "categorical": {"codes", "onehot"},
@@ -64,6 +65,7 @@ def main() -> None:
             for key, values in ALLOWED.items() if spec.get("input", {}) is not None else ():  # null は、変換を使わない手法
                 if spec.get("input", {}).get(key) not in values:
                     problems.append(f"{folder.name}: input.{key} は {sorted(values)} から選んでください")
+    problems += recommend.problems()
     index = ROOT / "index.html"
     if not problems and (not index.is_file() or index.read_text(encoding="utf-8") != build_index.render()):
         problems.append("index.html が最新ではありません。scripts/build_index.py を実行してください")

@@ -18,6 +18,18 @@
     "曲がった関係や変数の組み合わせが強いデータ",
     "似た変数が多く、どれも残したい場合（ridge）"
   ],
+  "fit": {
+    "goal=predict": "+0",
+    "want=select": "+7 役に立たない項目の係数を0にし、使う項目を自動で絞る",
+    "want=formula": "+2 係数で説明できる",
+    "want=unsure": "+0",
+    "goal=predict&rows=small": "+1 件数が少なくても使える",
+    "similar=yes": "-1 似た項目は、どれか1つだけが残ることがある",
+    "goal=summarize": "+0",
+    "aim=select": "+6 予測に要る項目だけを、元のまま残せる（予測したい結果の列が必要）",
+    "aim=view": "x 予測したい結果の列が必要",
+    "aim=unsure": "-1 予測したい結果の列が必要"
+  },
   "input": {
     "layout": "tabular_2d",
     "dtype": "float64",

@@ -12,6 +12,8 @@ import ds_common as ds
 
 import pandas as pd  # noqa: E402
 
+import columns  # noqa: E402
+
 
 def looks_like_time(col) -> bool:
     """日付らしい列か（「2025-04」「2025/4/1」「2025年4月」や、日時型）。"""
@@ -69,6 +71,10 @@ def describe_columns(df, target) -> None:
         if (isinstance(unique, int) and unique == len(df) > 20
                 and not pd.api.types.is_float_dtype(col) and not str(example).startswith("[")):
             notes.append("全行で異なる（IDの可能性）")
+        doubt = "" if name == target else columns.suspicion(name, col, columns.infer_kind(col))
+        if doubt:
+            notes.append({"code": "要確認: 区分なら変換時に --categorical", "id": "要確認: 識別番号なら変換時に --drop",
+                          "dirty": "要確認: 数値に文字が混在。量なら文字を空欄に直す"}[doubt])
         if str(example).startswith("["):
             notes.append("ベクトル（変換時に長さをそろえて列に展開）")
         if name != target and target in df and isinstance(unique, int) and 1 < unique <= 50:
@@ -134,11 +140,10 @@ def main() -> None:
     if texts:
         print("注意: 目的変数はほとんどが違う文字列で、分類には向きません。文字列の変換なら transformer を使います。")
     judged = [(spec, *judge(spec, task, rows, series)) for spec in ds.load_methods().values()]
-    print("\n手法の候補:")
+    print("\n使えるかの判定（どれを薦めるかは recommend.py）:")
     for spec, verdict, reasons in sorted(judged, key=lambda item: item[1] != "適合"):
         if verdict in ("適合", "注意") and not texts:
-            print(f"- [{verdict}] {spec['id']}: 向く={'、'.join(spec['good_for'])} / 不向き={'、'.join(spec['not_for'])}"
-                  + (f" / {'、'.join(reasons)}" if reasons else ""))
+            print(f"- [{verdict}] {spec['id']}" + (f": {'、'.join(reasons)}" if reasons else ""))
     rejected = [f"{spec['id']}（{'、'.join(reasons)}）" for spec, verdict, reasons in judged if verdict == "不適"]
     if rejected and not texts:
         print("- [不適]", "、".join(rejected))

@@ -16,6 +16,12 @@
     "異常かどうかの正解が十分にある場合（分類の手法を使う）",
     "異常が大きな集団をなす場合"
   ],
+  "fit": {
+    "goal=anomaly": "+3 項目が多くても、孤立したデータを見つけられる",
+    "labels=no": "+2 異常の記録がなくても使える",
+    "labels=unsure": "+1 異常の記録がなくても使える",
+    "goal=anomaly&labels=yes": "-1 異常の記録を生かせない"
+  },
   "input": {
     "layout": "tabular_2d",
     "dtype": "float64",

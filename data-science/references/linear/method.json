@@ -19,6 +19,14 @@
     "曲がった関係や変数の組み合わせが強いデータ",
     "外れ値が多いデータ"
   ],
+  "fit": {
+    "goal=predict": "+1 仕組みが単純で、結果を確かめやすい",
+    "want=formula": "+5 どの項目がどれだけ効くかを、係数で示せる",
+    "want=rules": "+1 係数を点数表のように使える",
+    "want=unsure": "+1 他の手法と比べる基準になる",
+    "goal=predict&rows=small": "+2 数十〜数百件でも安定しやすい",
+    "goal=predict&similar=yes": "-3 似た項目があると、係数が不安定になる"
+  },
   "input": {
     "layout": "tabular_2d",
     "dtype": "float64",
