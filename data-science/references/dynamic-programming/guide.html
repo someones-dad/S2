@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>動的計画法の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>動的計画法</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>動的計画法は、後ろから順に解いて、最善の決め方を求める</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">動的計画法は、順に決めていく問題を小さな問題に分け、一度解いた答えを使い回して、最も良い決め方をもれなく求める手法です。</p>
+    <p>データから規則を学ぶのではなく、費用や期限などの数字から計算します。「今いくつ発注するか」のように、今の決め方が後に影響する問題に使います。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>発注計画、予算の配分、仕事や訪問の順番など、順に決める問題の最善の決め方</td></tr>
+        <tr><td>入れるもの</td><td>決める場面ごとの数字（需要、費用、期限など）</td></tr>
+        <tr><td>扱える大きさの目安</td><td>状態が約40万通りまで。仕事や訪問の順番なら18件ほど</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。なぜその決め方が良いかを、費用の比較で示せる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>ゴールの手前から、答えを決めていく</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/backward.jpg" src="assets/backward.mp4" aria-label="町を通ってゴールへ向かう道で、ゴール側から最短時間を決め、最も早い道をたどる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. いちばん早く着く道はどれか</button></li>
+        <li><button type="button" data-t="7.5">2. ゴールの手前から考える</button></li>
+        <li><button type="button" data-t="16.0">3. 決まった答えを、使い回す</button></li>
+        <li><button type="button" data-t="24.5">4. あとは、最も良い道をたどる</button></li>
+      </ol>
+    </figure>
+    <p>先の答えが1つに決まっていれば、そこへ至る道が何通りあっても、計算は1回で済みます。これが、全ての組み合わせを試さずに最善が分かる理由です。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>最善の値の式</h4>
+    <p>状態 <i>s</i> からの最も小さい費用を <i>V</i>(<i>s</i>) とします。行動 <i>a</i> を選ぶとすぐに費用 <i>c</i> がかかり、次の状態 <i>s′</i> に移ります。</p>
+    <div class="formula"><math display="block"><mi>V</mi><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>min</mo><mi>a</mi></munder><mrow><mo stretchy="false">[</mo><mi>c</mi><mo stretchy="false">(</mo><mi>s</mi><mo>,</mo><mi>a</mi><mo stretchy="false">)</mo><mo>+</mo><mi>V</mi><mo stretchy="false">(</mo><mi>s′</mi><mo stretchy="false">)</mo><mo stretchy="false">]</mo></mrow></math></div>
+    <h4>計算例</h4>
+    <p>動画の2つめの場面では、真ん中の町から先へ3本の道があります。かかる時間は 4 + 3 = 7分、5 + 7 = 12分、8 + 7 = 15分なので、この町の最短は7分です。需要が運で変わる問題では、起こりうる結果を確率で重みづけして平均した値を使います。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>状態の決め方</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/stock.jpg" src="assets/stock.mp4" aria-label="8週間の発注計画で、週と在庫の表を後ろから埋め、最も安い発注をたどる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 発注のたびに、固定費がかかる</button></li>
+        <li><button type="button" data-t="7.5">2. 「今の在庫」さえ分かれば、過去は忘れてよい</button></li>
+        <li><button type="button" data-t="14.1">3. 最後の週から順に、表を埋める</button></li>
+        <li><button type="button" data-t="22.6">4. 在庫に合うマスを、たどるだけ</button></li>
+      </ol>
+    </figure>
+    <p>この手法の要は、「先を決めるのに必要なことだけ」を状態にすることです。足りないと答えを誤り、多すぎると計算が終わりません。在庫を1個ずつ区切るか10個ずつ区切るかでも、計算の量は大きく変わります。</p>
+    <p>仕事や訪問の順番では、「終えた仕事の組み合わせ」が状態になります。1件増えるごとに2倍以上になるため、18件ほどが限度です。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>最善だと言い切れる。</b> 全ての場合を、もれなく比べたのと同じ結果になる。</li>
+      <li><b>運のある問題も扱える。</b> 需要のばらつきを含めて、平均の費用が最も小さい決め方を求められる。</li>
+      <li><b>予定が狂っても使える。</b> 状態ごとに最善の行動が決まっているので、そのときの在庫などから続きを決められる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>期ごとの需要と、発注や在庫の費用</td><td>期と在庫の量だけで、先を決められる</td></tr>
+        <tr><td>量ごとの成果を並べた表</td><td>残りの予算だけを覚えておけばよい</td></tr>
+        <tr><td>所要時間と期限のある、18件までの仕事の一覧</td><td>終えた仕事の組み合わせを、全て調べられる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>今の決め方が、後の費用に影響する</td><td>先の費用まで含めて比べられる</td></tr>
+        <tr><td>発注のたびに固定費がかかる</td><td>まとめる回数と、在庫の費用の釣り合いを計算できる</td></tr>
+        <tr><td>単純な決め方が、どれだけ損かを知りたい</td><td>最善との差を、数字で示せる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>状態が増えると、計算が終わらない。</b> 条件を1つ加えるだけで、何十倍にも増えることがある。</li>
+      <li><b>問題ごとに形を決める必要がある。</b> 状態・行動・費用を、問題に合わせて書き出さなければならない。</li>
+      <li><b>費用の見積もりに頼る。</b> 欠品の損失などの数字が違えば、答えも変わる。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>19件以上の順番決め</td><td>組み合わせが多すぎる。<a href="../mcts/guide.html">モンテカルロ木探索</a>で良い順番を探す</td></tr>
+        <tr><td>商品どうしが倉庫や予算を分け合う、多品種の表</td><td>状態が掛け算で増える。<a href="../optimization/guide.html">数理最適化</a>のほうが合う</td></tr>
+        <tr><td>費用や期限の数字がない表</td><td>比べる基準がないため、計算できない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>順番が関係なく、制約のなかで選ぶだけ</td><td><a href="../optimization/guide.html">数理最適化</a>のほうが、大きな問題まで解ける</td></tr>
+        <tr><td>細かい単位で、精密に決めたい</td><td>単位を細かくするほど状態が増える。粗い単位で解いてから調整する</td></tr>
+        <tr><td>相手の動きや、環境の変わり方が分からない</td><td>起こりうる結果と、その確率を書けることが前提になる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>在庫管理</td><td>発注の固定費、保管費、欠品の損失を踏まえて、発注の時期と量を決める</td></tr>
+        <tr><td>広告</td><td>媒体ごとの効果の表から、予算の配り方を決める</td></tr>
+        <tr><td>製造</td><td>期限の遅れが最も小さくなる、作業の順番を決める</td></tr>
+        <tr><td>営業・配送</td><td>十数か所を回る、最も短い順番を決める</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>12週間の需要の見込み、発注1回の固定費、1個の保管費、1個の欠品の損失</td></tr>
+        <tr><td>分かること</td><td>週ごとの発注量と費用の合計、毎週発注する場合との差</td></tr>
+        <tr><td>使い方</td><td>その週の在庫に合う発注量を、状態ごとの表から読む。需要の見込みが変わったら、解き直す</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>順に決める問題で、状態を数え切れるときに選びます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>順に決める問題の、最善を求めたい</td><td><b>動的計画法</b></td></tr>
+        <tr><td>状態が多すぎて、計算が終わらない</td><td><a href="../mcts/guide.html">モンテカルロ木探索</a></td></tr>
+        <tr><td>足し算の制約のなかで、組み合わせを決めたい</td><td><a href="../optimization/guide.html">数理最適化</a></td></tr>
+        <tr><td>この先の需要を、先に見積もりたい</td><td><a href="../holt-winters/guide.html">Holt-Winters法</a>、<a href="../sarima/guide.html">SARIMA</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>判定</td><td>最善の費用や成果。単純な決め方のうち、最も良いものとの差</td></tr>
+        <tr><td>決め方の表</td><td>最も起こりやすい展開で、いつ何をするか。「ここから先の合計」は、その時点から終わりまでの費用や成果</td></tr>
+        <tr><td>状態ごとの最善の行動</td><td><code>policy.csv</code> にある。予定と違う状態になったら、ここから探す</td></tr>
+        <tr><td>調べた量</td><td>状態と行動の数。全ての組み合わせの数と比べると、使い回しの効果が分かる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>最善なのは、入れた数字と、区切った単位のもとでの話です。計画の最後の期には「後のこと」がないため、在庫を使い切る答えになります。続けて使うなら、必要な期間より少し長めに解き、前のほうだけを使います。</p></div>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「発注の費用が最も少ない計画を立てて」</li>
+      <li>「予算100を、どの広告にいくら配ればよい？」</li>
+      <li>「この12件の仕事を、どの順番で進めると遅れが少ない？」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>問題</th><th>決めること</th><th>表の形</th></tr></thead>
+      <tbody>
+        <tr><td>発注計画</td><td>期ごとの発注量</td><td>1行＝1期。需要の列</td></tr>
+        <tr><td>配分</td><td>対象ごとに配る量</td><td>1行＝1対象。列名が配る量、値が成果</td></tr>
+        <tr><td>仕事の順番</td><td>仕事を進める順番</td><td>1行＝1つの仕事。所要時間と期限の列</td></tr>
+        <tr><td>回る順番</td><td>場所を回る順番</td><td>1行＝1か所。座標か、距離の表</td></tr>
+      </tbody>
+    </table></div>
+<pre><code># 発注計画の例
+python references/dynamic-programming/scripts/solve.py demand.csv --problem inventory --order-cost 500 --hold-cost 2 --short-cost 40 --out results</code></pre>
+    <p>変換は要りません。需要のばらつきは <code>--spread 12</code>、発注の単位は <code>--lot 10</code> のように指定します。表にない問題は、<code>examples/custom_model.py</code> を見本にして、状態と行動をPythonで書いて渡せます。</p>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>状態</td><td>先を決めるのに必要なことをまとめたもの。「第3週で在庫が20個」など</td></tr>
+        <tr><td>行動</td><td>その状態で選べること</td></tr>
+        <tr><td>価値</td><td>その状態から最善を尽くした場合の、この先の費用や成果の合計</td></tr>
+        <tr><td>方策</td><td>状態ごとに、どの行動を選ぶかを決めたもの</td></tr>
+        <tr><td>最適性の原理</td><td>最善の決め方の途中から先も、その時点での最善になっているという性質</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

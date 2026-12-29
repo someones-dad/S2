@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数理最適化の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>数理最適化</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>数理最適化は、制約のなかで最も良い組み合わせを計算する</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">数理最適化は、予算や人数などの制約を守りながら、利益や費用の合計が最も良くなる組み合わせを、計算で求める手法です。</p>
+    <p>データから規則を学ぶのではなく、目的と制約を式にして解きます。予測が「どうなるか」に答えるのに対し、最適化は「どうすればよいか」に答えます。このスキルでは、目的と制約を足し算で書ける問題（線形計画・整数計画）を扱います。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>最も良い組み合わせ・量・割り当ての計算、制約を見直す価値の確認</td></tr>
+        <tr><td>入れるもの</td><td>選択肢ごとの値（利益、費用など）の表と、制約の上限・下限</td></tr>
+        <tr><td>扱える大きさの目安</td><td>選択肢が数百〜数千まで。割り当ての条件が複雑だと、少なくても時間がかかる</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>とても高い。どの制約が結果を左右しているかまで示せる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>制約の範囲のなかで、最も良い点を探す</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/region.jpg" src="assets/region.mp4" aria-label="2つの製品の作り方を、制約の範囲と利益の線で表し、最も良い角を見つける動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 何をいくつ作ると、利益が最大か</button></li>
+        <li><button type="button" data-t="6.0">2. 制約が、選べる範囲を切り取る</button></li>
+        <li><button type="button" data-t="13.5">3. 利益の線を、ぎりぎりまで押し上げる</button></li>
+        <li><button type="button" data-t="22.0">4. 制約をゆるめる価値も分かる</button></li>
+      </ol>
+    </figure>
+    <p>選択肢が何百あっても、考え方は同じです。範囲の角を順にたどるなどの方法で、最も良い点を見つけます。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>動画の問題を、式で書く</h4>
+    <p>製品Aの数を <i>A</i>、Bの数を <i>B</i> とします。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>役割</th><th>式</th></tr></thead>
+      <tbody>
+        <tr><td>目的（最大にする利益）</td><td>4<i>A</i> + 5<i>B</i></td></tr>
+        <tr><td>機械の時間の制約</td><td>2<i>A</i> + 3<i>B</i> ≤ 24</td></tr>
+        <tr><td>材料の制約</td><td>3<i>A</i> + 1.5<i>B</i> ≤ 22</td></tr>
+        <tr><td>負の数は作れない</td><td><i>A</i> ≥ 0、<i>B</i> ≥ 0</td></tr>
+      </tbody>
+    </table></div>
+    <h4>計算例</h4>
+    <p>2つの制約の線が交わるのは <i>A</i> = 5、<i>B</i> = 4.67 で、利益は 4 × 5 + 5 × 4.67 ≈ 43.3 です。整数に限ると、<i>A</i> = 3、<i>B</i> = 6 の利益42が最大になります。機械の時間は 2 × 3 + 3 × 6 = 24、材料は 3 × 3 + 1.5 × 6 = 18 で、どちらも守れています。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>整数や「選ぶ・選ばない」の扱い</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/integer.jpg" src="assets/integer.mp4" aria-label="小数の答えを切り捨てると損をすることがあり、範囲を分けて整数の最も良い答えを求める動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 「4.77個」は、作れない</button></li>
+        <li><button type="button" data-t="6.0">2. 切り捨てると、損をすることがある</button></li>
+        <li><button type="button" data-t="12.0">3. 範囲を分けて、調べる場所を減らす</button></li>
+        <li><button type="button" data-t="21.0">4. 整数のなかで、最も良い答え</button></li>
+      </ol>
+    </figure>
+    <p>個数や、採用するかどうかを決める問題では、変数を整数にします。正確になる代わりに、計算の時間は長くなります。</p>
+    <p>結果の良し悪しは、計算よりも、入れた数字と制約で決まります。「人が足りない」「同時にはできない」のような条件が抜けていると、実行できない答えが出ます。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>最も良いことを確かめられる。</b> 見つけた答えより良いものがないことまで、計算で示せる。</li>
+      <li><b>多くの条件を同時に守れる。</b> 人が手で組むと見落とす条件も、全て満たす。</li>
+      <li><b>見直すべき制約が分かる。</b> 限度を動かしたときに、結果がどれだけ変わるかを示せる。</li>
+      <li><b>条件が変わっても、解き直すだけ。</b> 予算の変更などを、すぐに試せる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>1行＝1つの選択肢の表</td><td>利益や費用の列を、目的と制約にそのまま使える</td></tr>
+        <tr><td>制約の上限・下限の数字</td><td>予算、人数、時間などを足し算の制約にできる</td></tr>
+        <tr><td>割り当てや輸送の一覧</td><td>「誰を・どこに」を1つずつの変数にして解ける</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>限られた予算で、何を選ぶかを決めたい</td><td>費用の合計を守りながら、効果の合計を最大にする</td></tr>
+        <tr><td>人や車を割り当てたい</td><td>必要な数を満たしながら、費用を最小にする</td></tr>
+        <tr><td>予測の結果を、行動に移したい</td><td>需要の予測などを数字として入れ、決め方を計算できる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>数字を用意する必要がある。</b> 利益や費用、制約の限度が分からなければ使えない。</li>
+      <li><b>足し算で書ける関係に限る。</b> まとめ買いの割引や、掛け算の効果は、工夫して書き直す必要がある。</li>
+      <li><b>入力の誤差に気づかない。</b> 見積もりが外れていても、計算は「最善」と答える。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>効果や費用が分からない表</td><td>先に<a href="../linear/guide.html">線形モデル</a>や <a href="../lightgbm/guide.html">LightGBM</a> などで見積もる</td></tr>
+        <tr><td>曲線の関係が中心の表</td><td>そのままでは扱えない。量をいくつかの段階に区切れば、扱えることがある</td></tr>
+        <tr><td>大小の順位や、好みだけの表</td><td>合計して比べられる数字に直す必要がある</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>順番や、運が結果を左右する</td><td><a href="../dynamic-programming/guide.html">動的計画法</a>か<a href="../mcts/guide.html">モンテカルロ木探索</a>が向く</td></tr>
+        <tr><td>何千もの条件が絡む、大きなシフトや時間割</td><td>時間内に解き切れないことがある。そのときは、見つかった答えと残る改善の余地を示す</td></tr>
+        <tr><td>目的が1つに決まらない</td><td>「利益と公平さ」などは、重みを決めるか、片方を制約にする必要がある</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>企画・投資</td><td>予算と人数の範囲で、効果の合計が最も大きい施策を選ぶ</td></tr>
+        <tr><td>製造</td><td>機械と材料の限りのなかで、製品ごとの生産量を決める</td></tr>
+        <tr><td>物流</td><td>倉庫から店への運び方を、費用が最も小さくなるように決める</td></tr>
+        <tr><td>人員配置</td><td>必要な人数を満たしながら、シフトの人件費を抑える</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>20の施策の費用、必要な人数、見込みの利益、分類。予算150、人数20人まで、同じ分類は4つまで</td></tr>
+        <tr><td>分かること</td><td>採用する施策と利益の合計、予算をあと1割増やしたときの利益の伸び</td></tr>
+        <tr><td>使い方</td><td>結果をたたき台にして、入れ忘れた条件がないかを関係者と確かめ、直して解き直す</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>制約と目的を足し算で書けるなら、最初に選びます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>予算や人数の制約のなかで、組み合わせを決めたい</td><td><b>数理最適化</b></td></tr>
+        <tr><td>時期ごとに順に決める、または需要にばらつきがある</td><td><a href="../dynamic-programming/guide.html">動的計画法</a></td></tr>
+        <tr><td>組み合わせが多すぎる順番決めや、ゲーム</td><td><a href="../mcts/guide.html">モンテカルロ木探索</a></td></tr>
+        <tr><td>効果や需要の数字を、先に見積もりたい</td><td><a href="../linear/guide.html">線形モデル</a>、<a href="../lightgbm/guide.html">LightGBM</a>、時系列なら<a href="../holt-winters/guide.html">Holt-Winters法</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>判定</td><td>最も良いと確かめられたか、時間切れか。効率の良い順に選ぶ単純な方法との差</td></tr>
+        <tr><td>制約をどれだけ使ったか</td><td>使い切っている制約が、結果を左右している</td></tr>
+        <tr><td>1割増やす・減らす</td><td>その制約を動かして解き直したときの、目的の変化。大きいものほど、見直す価値がある</td></tr>
+        <tr><td>解なしのとき</td><td>全ての制約は同時に守れない。どれをどれだけゆるめれば解けるかの例が表示される</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>「最も良い」のは、入れた数字と制約が正しい場合に限ります。利益の見積もりを少し変えて解き直し、選ばれるものが大きく変わらないかを確かめると、安心して使えます。</p></div>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「予算150万円で、利益が最大になる施策の組み合わせを選んで」</li>
+      <li>「倉庫から店への運び方を、費用が最小になるように決めて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+<pre><code># 1行＝1つの選択肢の表から、選ぶものを決める
+python references/optimization/scripts/solve.py projects.csv --value 利益 --limit "費用&lt;=150" --limit "人数&lt;=20" --group "分類&lt;=4" --out results</code></pre>
+    <p>変換は要りません。費用を最小にするときは <code>--goal min</code>、個数を決めるときは <code>--type integer</code>、小数でもよい量なら <code>--type continuous</code> を付けます。割り当てや輸送のような問題は、変数と制約を <code>problem.json</code> に書いて渡します。Claudeに頼めば、このファイルも作ります。</p>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>目的関数</td><td>最大または最小にしたい合計の式</td></tr>
+        <tr><td>制約条件</td><td>必ず守る条件。予算の上限や、必要な人数など</td></tr>
+        <tr><td>線形計画</td><td>目的と制約が全て足し算で、小数の答えを許す問題</td></tr>
+        <tr><td>整数計画</td><td>答えを整数に限る問題。「選ぶ・選ばない」もその一種</td></tr>
+        <tr><td>実行可能解</td><td>全ての制約を守っている答え</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

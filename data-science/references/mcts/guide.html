@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>モンテカルロ木探索の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>モンテカルロ木探索</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>モンテカルロ木探索は、試しながら有望な手を深く調べる</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">モンテカルロ木探索は、「最後まで試してみる」ことを何度も繰り返し、結果の良かった手を重点的に調べて、良い決め方を探す手法です。</p>
+    <p>全ての組み合わせを調べられない大きな問題や、ゲームの手を選ぶのに使います。囲碁のプログラムが大きく強くなったきっかけとしても知られています。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>訪問や仕事の順番、対戦ゲームの手、計画など、順に決める問題の良い決め方</td></tr>
+        <tr><td>入れるもの</td><td>決める場面ごとの数字か、ゲームの規則</td></tr>
+        <tr><td>扱える大きさの目安</td><td>組み合わせの数に上限はないが、順番決めは30〜50件ほどまでが実用的</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。どの手をどれだけ試し、結果がどうだったかを示せる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>選ぶ・広げる・試す・戻す、の4段階</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/search.jpg" src="assets/search.mp4" aria-label="石取りゲームで、選ぶ・広げる・試す・戻すの4段階を繰り返し、必勝の手に試行が集まる動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 選ぶ：有望そうな手をたどる</button></li>
+        <li><button type="button" data-t="7.5">2. 広げる：まだ見ていない先を1つ足す</button></li>
+        <li><button type="button" data-t="13.0">3. 試す：最後まで進めてみる</button></li>
+        <li><button type="button" data-t="19.0">4. 戻す：結果を、通った手に記録する</button></li>
+        <li><button type="button" data-t="26.0">5. 良い手に、試す回数が集まっていく</button></li>
+      </ol>
+    </figure>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>次に試す手を選ぶ式</h4>
+    <p>手ごとに次の点数を計算し、最も高い手を選びます。<i>m</i> はこれまでの結果の平均、<i>n</i> はその手を試した回数、<i>N</i> は全ての手を試した回数、<i>c</i> は試していない手を重んじる度合いです。</p>
+    <div class="formula"><math display="block"><mi>m</mi><mo>+</mo><mi>c</mi><mo>×</mo><msqrt><mrow><mi>ln</mi><mo>⁡</mo><mi>N</mi><mo>÷</mo><mi>n</mi></mrow></msqrt></math></div>
+    <h4>計算例</h4>
+    <p><i>c</i> を1.2とします。手Aは10回試して8勝、手Bは2回試して1勝です。Aの点数は 0.8 + 1.2 × √(2.48 ÷ 10) ≈ 1.40、Bは 0.5 + 1.2 × √(2.48 ÷ 2) ≈ 1.84 です。勝率はAのほうが高くても、まだ2回しか試していないBを次に試します。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>試す回数と、最後まで進める方法</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/route.jpg" src="assets/route.mp4" aria-label="16か所を回る順番を探索し、試すほど短い道が見つかり、厳密な最短に近づく動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 組み合わせが多すぎて、全部は試せない</button></li>
+        <li><button type="button" data-t="6.5">2. 近い場所へ進むだけでは、遠回りが残る</button></li>
+        <li><button type="button" data-t="13.0">3. 試しながら、良い順番に近づく</button></li>
+        <li><button type="button" data-t="23.0">4. 良い答えだが、最善の保証はない</button></li>
+      </ol>
+    </figure>
+    <p>最後まで進める部分を、全てくじ引きに任せると、良い結果がなかなか出ません。このスキルでは、「いちばん近い場所へ進む」のような単純な決め方に、ときどき違う手を混ぜて使います。</p>
+    <p>運や相手がいない問題では、平均ではなく、その手で出た最良の結果で比べます。見つかった順番は最後に、区間の向きを入れ替えて短くなるところを直します（回る順番の問題だけ）。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>大きな問題でも、答えが出る。</b> 全てを調べなくても、有望なところだけを深く調べる。</li>
+      <li><b>いつ止めてもよい。</b> 時間をかけるほど良くなり、途中で止めても、その時点の最良が手に入る。</li>
+      <li><b>規則さえ書ければ使える。</b> 手の良し悪しを教えなくても、試した結果から見つける。</li>
+      <li><b>相手や運がある問題も扱える。</b> 対戦では、相手も良い手を選ぶものとして調べる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>19〜50件ほどの、順番を決める一覧</td><td>厳密に解けない大きさでも、良い順番を探せる</td></tr>
+        <tr><td>規則がはっきりしたゲームや、作業の手順</td><td>最後まで試すことができる</td></tr>
+        <tr><td>需要などにばらつきがある計画</td><td>何通りもの展開を試し、平均で比べられる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>組み合わせが多すぎて、厳密に解けない</td><td>全てを調べずに、良い答えを探せる</td></tr>
+        <tr><td>対戦で、次の1手を決めたい</td><td>相手の手まで含めて、先を試せる</td></tr>
+        <tr><td>限られた時間で答えがほしい</td><td>時間の上限を決めて使える</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>最善とは言い切れない。</b> もっと良い答えが残っている可能性がある。</li>
+      <li><b>結果が毎回少し変わる。</b> くじ引きを使うため、乱数によって答えが違うことがある。</li>
+      <li><b>時間がかかる。</b> 1手を決めるために、何千回も試す必要がある。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>数件〜18件の順番決め</td><td><a href="../dynamic-programming/guide.html">動的計画法</a>なら、最善が確実に求まる</td></tr>
+        <tr><td>50件を超える訪問先の一覧</td><td>経路専用の計算ソフトのほうが、短い道を見つけやすい</td></tr>
+        <tr><td>結果を試せないデータ</td><td>規則や費用が分からなければ、最後まで進められない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>最善であることを示す必要がある</td><td><a href="../optimization/guide.html">数理最適化</a>か<a href="../dynamic-programming/guide.html">動的計画法</a>を使う</td></tr>
+        <tr><td>たった1つの細い手順だけが正解になる</td><td>試しても、なかなか当たらない。見落とすことがある</td></tr>
+        <tr><td>足し算の制約だけで書ける</td><td><a href="../optimization/guide.html">数理最適化</a>のほうが、速くて確実</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>営業・配送</td><td>数十か所を回る順番を決める</td></tr>
+        <tr><td>ゲーム</td><td>将棋やボードゲームなどで、次の手を選ぶ</td></tr>
+        <tr><td>製造</td><td>多数の仕事を、遅れが少なくなる順番に並べる</td></tr>
+        <tr><td>計画</td><td>需要にばらつきがあるなかで、次の発注を決める</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>本社と24の訪問先の座標</td></tr>
+        <tr><td>分かること</td><td>回る順番と移動の合計、いちばん近い場所へ進むだけの場合との差</td></tr>
+        <tr><td>使い方</td><td>順番を地図で確かめ、訪問の時間帯などの条件に合わない部分を人が入れ替える</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>厳密に解く手法では手に負えないときに選びます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>組み合わせが多すぎる順番決めや、ゲーム</td><td><b>モンテカルロ木探索</b></td></tr>
+        <tr><td>状態を数え切れる大きさで、最善がほしい</td><td><a href="../dynamic-programming/guide.html">動的計画法</a></td></tr>
+        <tr><td>足し算の制約のなかで、組み合わせを決めたい</td><td><a href="../optimization/guide.html">数理最適化</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>判定</td><td>見つかった決め方の費用や成果。単純な決め方より良いかどうか。小さな問題では、厳密な最善との差も示す</td></tr>
+        <tr><td>くじ引きだけとの比較</td><td>同じ回数をくじ引きだけで試した最良。差がなければ、探索の工夫が効いていない</td></tr>
+        <tr><td>最初の手を、どれだけ試したか</td><td>1つに集中していれば、はっきり良い手。同じくらいなら、どれでも大差ない</td></tr>
+        <tr><td>決め方</td><td>選んだ順番や手。運のある問題では、1回の例を示す</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>「見つかった中で最も良い」であって、「最も良い」ではありません。乱数や試す回数を変えて答えが変わるなら、まだ改善の余地があります。運のある問題や対戦では、最初の1手だけを決め、結果が出てから次を探し直します。</p></div>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「この25か所を、どの順番で回ると短い？」</li>
+      <li>「このゲームの、次の一手を考えて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>問題</th><th>決めること</th><th>表の形</th></tr></thead>
+      <tbody>
+        <tr><td>発注計画</td><td>期ごとの発注量</td><td>1行＝1期。需要の列</td></tr>
+        <tr><td>配分</td><td>対象ごとに配る量</td><td>1行＝1対象。列名が配る量、値が成果</td></tr>
+        <tr><td>仕事の順番</td><td>仕事を進める順番</td><td>1行＝1つの仕事。所要時間と期限の列</td></tr>
+        <tr><td>回る順番</td><td>場所を回る順番</td><td>1行＝1か所。座標か、距離の表</td></tr>
+      </tbody>
+    </table></div>
+<pre><code># 回る順番の例
+python references/mcts/scripts/solve.py places.csv --problem route --xy x,y --out results</code></pre>
+    <p>変換は要りません。良い答えがほしいときは <code>--simulations 20000 --seconds 300</code> のように、試す回数と時間を増やします。緯度と経度なら <code>--xy 緯度,経度 --latlon</code> を使います。ゲームなどは、<code>examples/custom_model.py</code> を見本にして、規則をPythonで書いて渡せます。</p>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>モンテカルロ法</td><td>くじ引きのように無作為に試し、その結果から答えを見積もる方法</td></tr>
+        <tr><td>プレイアウト</td><td>その先を簡単な決め方で、最後まで進めてみること</td></tr>
+        <tr><td>UCT</td><td>結果の良さと、試した回数の少なさを合わせて、次に試す手を選ぶ式</td></tr>
+        <tr><td>探索と活用</td><td>まだ知らない手を試すことと、良いと分かっている手を深めること。両方の釣り合いが要る</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

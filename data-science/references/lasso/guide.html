@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ラッソ回帰の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>ラッソ回帰</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>ラッソ回帰は、必要な変数だけを残す</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">ラッソ回帰は、効き目の弱い変数の係数をちょうど0にする線形回帰です。予測と同時に、使う変数を絞り込みます。</p>
+    <p>アンケートの項目やセンサーが多く、「結局どれを見ればよいのか」を知りたいときに使います。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>数値の予測、2つに分類、3つ以上に分類。使う変数の絞り込み</td></tr>
+        <tr><td>正解データ</td><td>必要（予測したい列）</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低40件、推奨200件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>とても高い。少ない変数と、その係数だけで示せる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>係数が、ちょうど0になる</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/zero.jpg" src="assets/zero.mp4" aria-label="絶対値の罰では最も低い場所がちょうど0になり、2乗の罰では0にならないことを示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 係数の絶対値に、罰をつける</button></li>
+        <li><button type="button" data-t="7.0">2. ラッソは、ちょうど0になる</button></li>
+        <li><button type="button" data-t="16.0">3. 0になった変数は、使わなくてよい</button></li>
+      </ol>
+    </figure>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>最も小さくする式</h4>
+    <p>ずれの2乗に、係数 <i>w</i> の絶対値の合計を足したものを、最も小さくします。<i>n</i> は件数、<i>λ</i> は罰の強さです。リッジ回帰との違いは、2乗ではなく絶対値を使うことだけです。</p>
+    <div class="formula"><math display="block"><mfrac><mn>1</mn><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo>∑</mo><msup><mrow><mo stretchy="false">(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo>^</mo></mover><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>λ</mi><mo>∑</mo><mrow><mo stretchy="false">|</mo><mi>w</mi><mo stretchy="false">|</mo></mrow></math></div>
+    <h4>計算例</h4>
+    <p>標準化した変数が1つなら、罰がないときの係数から <i>λ</i> を引いた値が答えです。0を通り過ぎる場合は、0で止めます。係数が1.2のとき、<i>λ</i> が0.5なら 1.2 − 0.5 = 0.7 になり、<i>λ</i> が1.5なら0になります。マイナスの係数でも、同じだけ0へ近づけます。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>罰の強さと、選ばれ方の安定</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/select.jpg" src="assets/select.mp4" aria-label="罰を強めると変数が1つずつ消え、データを引き直すと選ばれる割合が変わることを示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 罰を強めると、1つずつ消えていく</button></li>
+        <li><button type="button" data-t="8.5">2. 使っていないデータで、強さを選ぶ</button></li>
+        <li><button type="button" data-t="16.5">3. たまたま選ばれていないかを確かめる</button></li>
+      </ol>
+    </figure>
+    <p>このスキルでは、検証データの誤差が最小値から1%以内に収まる範囲で、変数が最も少なくなる強さを選びます。続けて、データを引き直して100回学習し、各変数が選ばれた割合を示します。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>変数を自動で絞り込む。</b> 予測に役立たない変数の係数が0になり、式から外れる。</li>
+      <li><b>結果が読みやすい。</b> 残った数個の変数と係数だけで説明できる。</li>
+      <li><b>無関係な列が多くても動く。</b> 偶然の関係を拾いにくい。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>列が多く、効くものは一部だけの表</td><td>効かない列の係数を0にできる</td></tr>
+        <tr><td>件数より列のほうが多い表</td><td>罰によって、使う列を件数以下に絞れる</td></tr>
+        <tr><td>数値が中心で、関係がほぼ直線の表</td><td>足し算の形と合う</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>測る項目や、入力欄を減らしたい</td><td>残った変数だけで、どこまで予測できるかが分かる</td></tr>
+        <tr><td>候補の変数が多く、手がかりがほしい</td><td>詳しく調べる変数を、先に絞れる</td></tr>
+        <tr><td>短い式で説明したい</td><td>係数が0でない変数だけを見せればよい</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>似た変数の片方を捨てる。</b> どちらが残るかは偶然に左右され、データが少し違うと入れ替わる。</li>
+      <li><b>係数が控えめに出る。</b> 残った変数の係数も、罰の分だけ0へ寄っている。</li>
+      <li><b>直線でしか表せない。</b> 曲がった関係で効く変数は、無関係と判断されることがある。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>ほぼ同じ意味の列が並ぶ表</td><td>片方だけが残り、選ばれ方が安定しない。<a href="../ridge/guide.html">リッジ回帰</a>が合う</td></tr>
+        <tr><td>ほとんどの列が少しずつ効く表</td><td>絞り込むこと自体が、予測を悪くする</td></tr>
+        <tr><td>画像・音声・文章</td><td>1画素や1文字の重みを足すだけでは、意味をとらえられない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>外れた変数を「無関係」と言い切りたい</td><td>似た変数に役目を譲っただけのことがある</td></tr>
+        <tr><td>曲がった関係を予測したい</td><td>直線では表せない。<a href="../lightgbm/guide.html">LightGBM</a> などを使う</td></tr>
+        <tr><td>「1増えるといくら変わるか」を正確に知りたい</td><td>係数が0へ寄っているため、控えめな値になる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>調査・人事</td><td>数十の質問から、満足度と関わりの強いものを絞る</td></tr>
+        <tr><td>製造</td><td>多数のセンサーから、品質を見張るのに必要なものを選ぶ</td></tr>
+        <tr><td>マーケティング</td><td>多数の顧客属性から、購入に関わるものを見つける</td></tr>
+        <tr><td>医療・研究</td><td>多くの検査項目から、詳しく調べる候補を絞る</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>従業員ごとの30問のアンケート回答と、総合満足度</td></tr>
+        <tr><td>分かること</td><td>満足度の予測に残った質問と、それぞれが選ばれた割合</td></tr>
+        <tr><td>使い方</td><td>選ばれた割合が高い質問だけで、短い調査票を作る。外す前に、似た質問が代わりに残っていないかを確かめる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>予測と一緒に、変数を減らしたいときに選びます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>使う変数を、自動で絞り込みたい</td><td><b>ラッソ回帰</b></td></tr>
+        <tr><td>似た変数が多く、どれも残したい</td><td><a href="../ridge/guide.html">リッジ回帰</a></td></tr>
+        <tr><td>まず基準となる予測を作りたい</td><td><a href="../linear/guide.html">線形モデル</a></td></tr>
+        <tr><td>変数を捨てずに、少ない軸へまとめたい</td><td><a href="../pca/guide.html">主成分分析</a></td></tr>
+        <tr><td>曲がった関係で効く変数も見つけたい</td><td><a href="../random-forest/guide.html">ランダムフォレスト</a>か <a href="../lightgbm/guide.html">LightGBM</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>判定</td><td>単純な基準より、どれだけ誤差が小さいか</td></tr>
+        <tr><td>残った変数の数</td><td>検証データの誤差をほとんど悪くせずに、ここまで減らせたことを示す</td></tr>
+        <tr><td>選ばれた割合</td><td>データを引き直して100回学習したうち、残った割合。80%未満なら、重要と言い切らない</td></tr>
+        <tr><td>正則化なしとの比較</td><td>誤差が同じくらいなら、少ない変数でも足りている</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>係数が0になった変数は、「無関係」とは限りません。似た変数が残っていれば、その変数で代わりが利くという意味です。また、残った変数が結果の原因だとも言えません。</p></div>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「売上に効く項目を、できるだけ少なく絞って」</li>
+      <li>「どの質問を残せばよいか調べて」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+<pre><code># 1. 手法が求める形に変換する
+python references/data-conversion/scripts/convert.py data.csv --method lasso --target 売上 --out prepared
+
+# 2. 解析し、レポートを作る
+python references/lasso/scripts/train.py --data prepared --out results</code></pre>
+    <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+    <p>罰の強さは自動で選ばれます。指定するときは、2のコマンドに <code>--penalty 0.1</code> のように付けます。新しいデータの予測では、外れた変数も含めて、学習したときと同じ列が必要です。</p>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>L1正則化</td><td>係数の絶対値の合計を罰にする方法。ラッソ回帰のこと</td></tr>
+        <tr><td>変数選択</td><td>予測に使う変数を選び出すこと</td></tr>
+        <tr><td>スパース</td><td>ほとんどの係数が0で、一部だけが残っている状態</td></tr>
+        <tr><td>ブートストラップ</td><td>データを重複ありで引き直し、結果の揺れを調べる方法</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

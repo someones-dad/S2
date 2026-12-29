@@ -345,10 +345,12 @@ def convert(args) -> dict:
             ds.fail("--method を指定してください（一覧: scripts/profile_data.py --list）。")
         method = ds.get_method(args.method)
         spec, method_id = method["input"], method["id"]
+        if spec is None:
+            ds.fail(f"{method_id} に変換は要りません。元の表を、同手法の scripts/solve.py にそのまま渡してください。")
         if spec["layout"] == "series_2d":
             return series.convert(args, spec, warnings_list, to_datetime, to_number, infer_kind)
         if args.freq or args.aggregate:
-            ds.fail("--freq と --aggregate は、時系列をそのまま扱う手法（holt-winters）だけで使えます。")
+            ds.fail("--freq と --aggregate は、時系列をそのまま扱う手法（holt-winters / arima / sarima）だけで使えます。")
         options = {k: getattr(args, k) for k in ("target", "time_col", "group_col", "window", "horizon")}
         if not method["requires_target"]:  # グループ分けや異常検知など、正解を使わない手法
             if args.window:

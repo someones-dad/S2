@@ -28,6 +28,8 @@ def show_methods() -> None:
 
 def judge(spec: dict, task: str | None, rows: int, series: bool) -> tuple[str, list[str]]:
     """method.json の要件とデータを照合し、判定と理由を返す。"""
+    if spec["input"] is None:  # 表から学ばず、最適な決め方を計算する手法
+        return "計算", []
     if spec["requires_target"] != (task is not None):
         return "対象外", []
     if "forecast" in spec["tasks"]:
@@ -43,7 +45,8 @@ def judge(spec: dict, task: str | None, rows: int, series: bool) -> tuple[str, l
 
 
 TASKS = {"regression": "数値の予測", "binary": "2分類", "multiclass": "多クラス分類",
-         "clustering": "グループ分け", "dimension_reduction": "変数の要約", "anomaly": "異常の発見", "forecast": "時系列のこの先の予測"}
+         "clustering": "グループ分け", "dimension_reduction": "変数の要約", "anomaly": "異常の発見", "forecast": "時系列のこの先の予測",
+         "optimize": "制約の中での最適な組み合わせ", "sequential": "順に決める問題の最適な決め方"}
 MAX_COLUMNS = 40  # 表示する列の上限。出力が長くなりすぎるのを防ぐ
 
 
@@ -133,6 +136,7 @@ def main() -> None:
     if rejected:
         print("- [不適]", "、".join(rejected))
     others = [f"{spec['id']}（{'・'.join(TASKS[t] for t in spec['tasks'])}）" for spec, verdict, _ in judged if verdict == "対象外"]
+    print("- 予測ではなく、最適な決め方を求めるなら:", "、".join(spec["id"] for spec, verdict, _ in judged if verdict == "計算"))
     if others:
         print("- 目的変数を使わない別目的の手法:" if task else "- 目的変数（予測したい列）を決めれば使える手法:", "、".join(others))
 

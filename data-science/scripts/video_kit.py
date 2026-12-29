@@ -44,9 +44,11 @@ class Movie:
     def _render(self, title, caption, draw, p) -> bytes:
         self.fig.clear()
         self.fig.text(0.05, 0.925, title, fontsize=25, color=ds.INK, va="center")
-        self.fig.text(0.05, 0.075, caption, fontsize=18, color=ds.INK, va="center", linespacing=1.6)
+        words = self.fig.text(0.05, 0.075, caption, fontsize=18, color=ds.INK, va="center", linespacing=1.6)
         draw(self.fig, p)
         self.fig.canvas.draw()
+        if words.get_window_extent().x1 > 1250:
+            ds.fail(f"説明が画面からはみ出します。途中に改行を入れてください: {caption}")
         return bytes(self.fig.canvas.buffer_rgba())
 
     def scene(self, title, caption, draw, move=3.0, hold=2.5, poster=False):

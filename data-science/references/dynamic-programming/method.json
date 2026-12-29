@@ -1,0 +1,18 @@
+{
+  "id": "dynamic-programming",
+  "name": "動的計画法",
+  "summary": "順に決めていく問題を小さな問題に分け、同じ計算を使い回して、最善の決め方をもれなく求める手法。",
+  "tasks": [
+    "sequential"
+  ],
+  "requires_target": false,
+  "good_for": [
+    "発注計画、予算の配分、少数の仕事の順番（目安は18件まで）",
+    "途中の状態が限られ、運の要素もある問題"
+  ],
+  "not_for": [
+    "状態の数が多すぎる問題（mcts）",
+    "足し算の制約だけで書ける大きな問題（optimization）"
+  ],
+  "input": null
+}

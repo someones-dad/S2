@@ -1,0 +1,27 @@
+{
+  "id": "sarima",
+  "name": "SARIMA（季節ARIMA）",
+  "summary": "ARIMAに「1周期前との関係」を加え、曜日や季節の周期がある時系列のこの先を予測する手法。",
+  "tasks": [
+    "forecast"
+  ],
+  "requires_target": true,
+  "min_rows": 40,
+  "recommended_rows": 100,
+  "good_for": [
+    "曜日や季節の周期があり、直近の動きも尾を引く時系列",
+    "式の形で説明や検定をしたい場合"
+  ],
+  "not_for": [
+    "周期がないデータ（arima）",
+    "2周期に満たない短いデータ",
+    "ほかの変数の影響を使いたい場合"
+  ],
+  "input": {
+    "layout": "series_2d",
+    "dtype": "float64",
+    "categorical": "codes",
+    "missing": "allow",
+    "scaling": "none"
+  }
+}

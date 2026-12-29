@@ -1,0 +1,26 @@
+{
+  "id": "arima",
+  "name": "ARIMA（時系列予測）",
+  "summary": "直前の値との差を取って動きを落ち着かせ、過去の値と過去の予測の外れから、この先を予測する手法。周期は扱わない。",
+  "tasks": [
+    "forecast"
+  ],
+  "requires_target": true,
+  "min_rows": 30,
+  "recommended_rows": 100,
+  "good_for": [
+    "曜日や季節の周期がない時系列",
+    "直近の動きがしばらく尾を引くデータ"
+  ],
+  "not_for": [
+    "周期がはっきりしたデータ（sarima か holt-winters）",
+    "ほかの変数の影響を使いたい場合"
+  ],
+  "input": {
+    "layout": "series_2d",
+    "dtype": "float64",
+    "categorical": "codes",
+    "missing": "allow",
+    "scaling": "none"
+  }
+}

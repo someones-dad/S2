@@ -1,0 +1,29 @@
+{
+  "id": "ridge",
+  "name": "リッジ回帰（L2正則化）",
+  "summary": "係数の2乗に罰を与え、係数の暴れを抑える線形回帰。似た変数が多くても、全ての変数を残したまま安定して予測する。",
+  "tasks": [
+    "regression",
+    "binary",
+    "multiclass"
+  ],
+  "requires_target": true,
+  "min_rows": 40,
+  "recommended_rows": 200,
+  "good_for": [
+    "似た動きの変数が多いデータ",
+    "件数に比べて変数が多いデータ",
+    "変数を削らずに係数を安定させたい場合"
+  ],
+  "not_for": [
+    "曲がった関係や変数の組み合わせが強いデータ",
+    "使う変数を絞りたい場合（lasso）"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "standard"
+  }
+}

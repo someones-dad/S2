@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARIMAの仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>ARIMA</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>ARIMAは、直近の動きの続き方から先を読む</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">ARIMAは、時系列の「前の時点との差」に注目し、最近の動きと予測の外れがどう続くかを学んで、この先の値を予測する手法です。</p>
+    <p>「AR（自己回帰）」「I（差を取る）」「MA（移動平均）」の3つの部品を組み合わせることから、この名前があります。読み方は「アリマ」です。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>時系列のこの先の予測</td></tr>
+        <tr><td>正解データ</td><td>予測したい値の履歴だけでよい（日付と数値の列）</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低30時点、推奨100時点以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>中くらい。型と係数は示せるが、水準や傾向に分けた説明はしにくい</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>差を取り、続き方を学び、足し戻す</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/steps.jpg" src="assets/steps.mp4" aria-label="在庫の量の差を取り、差の続きやすさを学んで、足し戻して予測する動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 決まった高さを持たないデータ</button></li>
+        <li><button type="button" data-t="6.5">2. 前の日との差を取ると、落ち着く</button></li>
+        <li><button type="button" data-t="13.0">3. 差の動きに、続きやすさを見つける</button></li>
+        <li><button type="button" data-t="22.0">4. 差を足し戻すと、予測になる</button></li>
+      </ol>
+    </figure>
+    <div class="scroll"><table>
+      <thead><tr><th>部品</th><th>意味</th><th>型の数字</th></tr></thead>
+      <tbody>
+        <tr><td>AR（自己回帰）</td><td>過去の値が、次の値に続く度合い</td><td><i>p</i>：何時点前まで使うか</td></tr>
+        <tr><td>I（差を取る）</td><td>前の時点との差に直し、動きを落ち着かせる</td><td><i>d</i>：何回差を取るか</td></tr>
+        <tr><td>MA（移動平均）</td><td>過去の予測の外れを、次の予測に反映する</td><td><i>q</i>：何時点前の外れまで使うか</td></tr>
+      </tbody>
+    </table></div>
+    <p>型は ARIMA(<i>p</i>, <i>d</i>, <i>q</i>) と書きます。例えば ARIMA(1, 1, 0) は、差を1回取り、1時点前の差だけを使う型です。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>ARIMA(1, 1, 1) の式</h4>
+    <p><i>Δy</i> は前の時点との差、<i>e</i> は予測の外れです。<i>φ</i>（ファイ）と <i>θ</i>（シータ）を、データから決めます。</p>
+    <div class="formula"><math display="block"><mi>Δ</mi><msub><mi>y</mi><mi>t</mi></msub><mo>=</mo><mi>φ</mi><mi>Δ</mi><msub><mi>y</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><mi>θ</mi><msub><mi>e</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>e</mi><mi>t</mi></msub></math></div>
+    <h4>計算例</h4>
+    <p>値が100から106に増え、そのときの予測の外れが +2 だったとします。<i>φ</i> が0.5、<i>θ</i> が0.3なら、次の差は 0.5 × 6 + 0.3 × 2 = 3.6 です。次の値は 106 + 3.6 = 109.6 と予測します。次の外れ <i>e</i> はまだ分からないので、0とみなします。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>型の選び方</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/shocks.jpg" src="assets/shocks.mp4" aria-label="1回の予想外の影響が、AR・I・MAでどう残るかを比べ、型をデータで選ぶ動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 予想外の出来事は、その後にどう残るか</button></li>
+        <li><button type="button" data-t="7.5">2. MA（移動平均）は、短期間で消える</button></li>
+        <li><button type="button" data-t="14.5">3. 3つの残り方を組み合わせる</button></li>
+        <li><button type="button" data-t="22.5">4. 組み合わせは、データで選ぶ</button></li>
+      </ol>
+    </figure>
+    <p>このスキルでは、差を取る回数を検定で決め、<i>p</i> と <i>q</i> はAICcという点数で選びます。水準とともに上下の幅も大きくなるデータでは、対数に直した型も試します。</p>
+    <p>選んだ型は、過去の複数の時点に立って予測し直し、単純な予測と比べて確かめます。この方法は <a href="../holt-winters/guide.html">Holt-Winters法</a> の解説の「2.3 精度を左右するポイント」に動画があります。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>履歴だけで使える。</b> 天気や価格など、ほかの変数を集めなくてよい。</li>
+      <li><b>直近の動きをいかせる。</b> 好調や不調がしばらく続くデータで、その続き方を学べる。</li>
+      <li><b>決まった高さのないデータも扱える。</b> 差を取ることで、上がり続ける値やふらふら動く値にも対応する。</li>
+      <li><b>外れる幅も示せる。</b> この先の値と一緒に、どれくらい外れうるかが分かる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>1行＝1時点の、日・週・月ごとの記録</td><td>等間隔に並んだ履歴を、そのまま受け取れる</td></tr>
+        <tr><td>数日から数週間、動きの勢いが続く履歴</td><td>続きやすさを、係数として学べる</td></tr>
+        <tr><td>周期のない履歴</td><td>周期を考えない分、型が単純で済む</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>短い先の値を知りたい</td><td>直近の動きの影響が残っているうちほど、当たりやすい</td></tr>
+        <tr><td>予測したい値の履歴しかない</td><td>ほかの変数が要らない</td></tr>
+        <tr><td>予想外の出来事の影響が、どれくらい残るかを見たい</td><td>係数から、薄れる速さが分かる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>周期を直接は扱えない。</b> 曜日や季節の上下があるデータは苦手。</li>
+      <li><b>先へ行くほど平らになる。</b> 直近の影響が消えると、一定の値か、一定の増え方に落ち着く。</li>
+      <li><b>ほかの変数を使えない。</b> 天気、価格、催事などの影響は織り込めない。</li>
+      <li><b>途中の急な変化に弱い。</b> 移転や値上げの前後を、同じ仕組みの続きとみなしてしまう。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>曜日や季節の周期がはっきりした履歴</td><td><a href="../sarima/guide.html">SARIMA</a> か <a href="../holt-winters/guide.html">Holt-Winters法</a> を使う</td></tr>
+        <tr><td>ほとんどが0の履歴</td><td>続き方を学べない。週や月にまとめると使えることがある</td></tr>
+        <tr><td>30時点に満たない履歴</td><td>型を選ぶだけの手がかりがない</td></tr>
+        <tr><td>間隔がふぞろいの記録</td><td>そのままでは使えない。日や週ごとに集計してから使う</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>何か月も先を、細かく予測したい</td><td>先の予測は平らになり、幅も大きく広がる</td></tr>
+        <tr><td>天気や価格の影響も使いたい</td><td>過去を特徴量にして <a href="../lightgbm/guide.html">LightGBM</a> などを使う</td></tr>
+        <tr><td>株価の上がり下がりを当てたい</td><td>「直前の値」を上回れないことがほとんど</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>倉庫</td><td>在庫や受注残の、数日先の量を見積もる</td></tr>
+        <tr><td>金利・相場の管理</td><td>急に動いたあと、影響がどれくらい続くかを調べる</td></tr>
+        <tr><td>設備</td><td>温度や圧力の、少し先の値を予測して異常に備える</td></tr>
+        <tr><td>Web</td><td>周期の弱い指標の、来週の水準を見積もる</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>1日ごとの受注残の件数（半年分）</td></tr>
+        <tr><td>分かること</td><td>1週間先までの件数と、80%の幅</td></tr>
+        <tr><td>使い方</td><td>幅の上側でも処理しきれるように、応援の人員を手配する</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>周期がなく、直近の動きがしばらく続くデータに選びます。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>周期がなく、値の履歴だけがある</td><td><b>ARIMA</b></td></tr>
+        <tr><td>曜日や季節の周期がある</td><td><a href="../sarima/guide.html">SARIMA</a> か <a href="../holt-winters/guide.html">Holt-Winters法</a></td></tr>
+        <tr><td>天気・価格・催事なども使って予測したい</td><td><a href="../lightgbm/guide.html">LightGBM</a></td></tr>
+        <tr><td>ほかの変数の効き目を、係数で説明したい</td><td><a href="../linear/guide.html">線形モデル</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>判定</td><td>「直前の値をそのまま使う」などの単純な予測に、何回中何回勝ったか</td></tr>
+        <tr><td>80%の幅</td><td>これまでと同じ動きが続けば、10回中8回ほど実際の値が入る範囲。履歴が短いと、実際より少し狭く出やすい</td></tr>
+        <tr><td>型</td><td>選ばれた <i>p</i>、<i>d</i>、<i>q</i>。大きいほど良いという意味ではない</td></tr>
+        <tr><td>予測の外れに残る規則性</td><td>棒が灰色の帯を大きくはみ出していれば、まだ使えていない規則がある。周期があるなら SARIMA を試す</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>先の予測が平らな線になっても、失敗ではありません。「直近の動きからは、これ以上のことは言えない」という意味です。そのときは、中央の値より幅のほうが役に立ちます。値上げや催事などの予定は含まれないため、人が上乗せして考えます。</p></div>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「この指標の来週の値を予測して」</li>
+      <li>「周期のないデータなので、ARIMAで予測して」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+<pre><code># 1. 手法が求める形に変換する
+python references/data-conversion/scripts/convert.py data.csv --method arima --target 売上 --time-col 日付 --out prepared
+
+# 2. 解析し、レポートを作る
+python references/arima/scripts/train.py --data prepared --out results --steps 14</code></pre>
+    <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+    <p><code>--steps</code> は、何時点先まで予測するかです。型は自動で選ばれますが、<code>--order 1,1,1</code> のように指定もできます。店舗が複数あるときは、1のコマンドに <code>--group-col 店舗</code> を付けます。</p>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>定常</td><td>平均や上下の幅が、時間によって変わらない状態。ARIMAは差を取ってこの状態に近づける</td></tr>
+        <tr><td>自己相関</td><td>ある時点の値と、少し前の値との関係の強さ</td></tr>
+        <tr><td>ランダムウォーク</td><td>毎回の動きが偶然で決まるデータ。最も良い予測は「直前の値」になる</td></tr>
+        <tr><td>AICc</td><td>当てはまりの良さから、部品の多さの分を差し引いた点数。小さいほど良い</td></tr>
+        <tr><td>バックテスト</td><td>過去の時点に立って予測し、実際と比べること</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

@@ -17,7 +17,7 @@ references/<手法id>/
 ## 1. method.json
 
 `references/lightgbm/method.json` を写して書き換える。`tasks` は、正解を使う手法なら `regression` / `binary` / `multiclass` から選ぶ。
-正解を使わない手法は `requires_target` を `false` にし、`clustering` などの名前を付ける（新しい名前は `scripts/profile_data.py` と `scripts/build_index.py` の `TASKS` に加える）。
+正解を使わない手法は `requires_target` を `false` にし、`clustering` などの名前を付ける（新しい名前は `scripts/profile_data.py` と `scripts/build_index.py` の `TASKS`、後者の `GROUPS` に加える）。
 `input` は次の値から選ぶ。変換プログラムがこれを読んで、データの形を合わせる。
 
 | 項目 | 値 | 選び方 |
@@ -29,11 +29,12 @@ references/<手法id>/
 | `dtype` | `float32` / `float64` | 深層学習は `float32`、それ以外は `float64` |
 
 これ以外の形が必要な手法では、先に `convert.py` を拡張する。
+データから学ばず、問題の定義から計算する手法（最適化など）は `input` を `null` にし、`min_rows` は書かない。変換を通さず、`scripts/solve.py` が元の表を直接読む。
 
 ## 2. 解析プログラム
 
 - 入力は `convert.py` の出力フォルダ（`X.npy`, `y.npy`, `split.npy`, `meta.json`）。独自に元データを読まない。
-- 評価・予測・レポートは `scripts/evaluation.py` の部品を使う。見本は、正解を使う手法が `references/linear/`、使わない手法が `references/kmeans/`、時系列の手法が `references/holt-winters/`。木の手法は `scripts/trees.py`、グループ分けは `scripts/groups.py` も使える。
+- 評価・予測・レポートは `scripts/evaluation.py` の部品を使う。見本は、正解を使う手法が `references/linear/`、使わない手法が `references/kmeans/`、時系列の手法が `references/holt-winters/`。木の手法は `scripts/trees.py`、グループ分けは `scripts/groups.py`、係数の足し算で予測する手法は `scripts/linear_models.py`、時系列は `scripts/forecasting.py`（バックテストと判定）、順に決める問題は `scripts/decisions.py` も使える。
 - テストデータは最後の評価だけに使い、単純な基準と比べる。正解を使わない手法では、関連を壊したデータと比べるなど、偶然でないことを確かめる。時系列では、過去の時点に立った予測を繰り返して確かめる。
 - `scripts/ds_common.py` の `setup_plot()`（日本語フォント）と `fail()`（分かりやすいエラー）を使う。
 - 追加のライブラリは `requirements.txt` と、`scripts/ds_common.py` の `check_packages()` に加える。

@@ -61,7 +61,7 @@ def main() -> None:
             spec = json.loads(spec_path.read_text(encoding="utf-8"))
             if spec.get("id") != folder.name:
                 problems.append(f"{folder.name}: method.json の id がフォルダ名と違います")
-            for key, values in ALLOWED.items():
+            for key, values in ALLOWED.items() if spec.get("input", {}) is not None else ():  # null は、変換を使わない手法
                 if spec.get("input", {}).get(key) not in values:
                     problems.append(f"{folder.name}: input.{key} は {sorted(values)} から選んでください")
     index = ROOT / "index.html"

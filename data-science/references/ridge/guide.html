@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>リッジ回帰の仕組み</title>
+<link rel="stylesheet" href="../../assets/guide.css">
+</head>
+<body>
+<div class="page">
+  <nav aria-label="目次">
+    <a href="../../index.html">← 解説一覧</a>
+    <b>リッジ回帰</b>
+    <a href="#overview">1. 概要</a>
+    <a href="#method">2. 手法</a>
+    <a href="#merit">3. メリット</a>
+    <a href="#demerit">4. デメリット</a>
+    <a href="#cases">5. 活用事例</a>
+    <a href="#compare">6. 他の手法との使い分け</a>
+    <a href="#read">7. 結果の読み方</a>
+    <a href="#run">8. このスキルでの実行</a>
+    <a href="#words">9. 用語</a>
+  </nav>
+  <main>
+    <h1>リッジ回帰は、係数の大きさを抑えて答えを安定させる</h1>
+
+    <h2 id="overview">1. 概要</h2>
+    <h3 id="overview-1">1.1 ひとことで言うと</h3>
+    <p class="lead">リッジ回帰は、係数が大きくなりすぎないように「罰」をつけた線形回帰です。全ての変数を残したまま、係数と予測を安定させます。</p>
+    <p>似た動きをする変数が並んでいるときや、件数のわりに変数が多いときに、普通の線形回帰では係数が大きく揺れます。それを抑えるために使います。</p>
+    <h3 id="overview-2">1.2 基本情報</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>項目</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>できること</td><td>数値の予測、2つに分類、3つ以上に分類</td></tr>
+        <tr><td>正解データ</td><td>必要（予測したい列）</td></tr>
+        <tr><td>必要な件数の目安</td><td>最低40件、推奨200件以上</td></tr>
+        <tr><td>結果の説明しやすさ</td><td>高い。変数ごとの効き目を、1つの数（係数）で示せる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="method">2. 手法</h2>
+    <h3 id="method-1">2.1 仕組み</h3>
+    <p>動画に音声はありません。下のボタンで場面を選べます。描かれている値は、全て小さな人工データで実際に計算したものです。</p>
+    <h4>似た変数の、係数の暴れを抑える</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/shrink.jpg" src="assets/shrink.mp4" aria-label="似た2つの変数の係数が、データを集め直すたびに暴れ、罰をつけると落ち着くことを示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 似た動きをする2つの変数</button></li>
+        <li><button type="button" data-t="5.5">2. データを集め直すたびに、係数が暴れる</button></li>
+        <li><button type="button" data-t="13.0">3. 係数の大きさに、罰をつける</button></li>
+        <li><button type="button" data-t="21.0">4. 係数が落ち着き、似た変数で分け合う</button></li>
+      </ol>
+    </figure>
+    <p>分類では、係数の足し算を0〜1の確率に直してから、同じ罰をつけて学習します。</p>
+    <h3 id="method-2">2.2 計算式と計算例</h3>
+    <h4>最も小さくする式</h4>
+    <p>実際の値 <i>y</i> と予測 <i>ŷ</i> のずれの2乗に、係数 <i>w</i> の2乗の合計を足したものを、最も小さくします。<i>λ</i> が罰の強さです。</p>
+    <div class="formula"><math display="block"><mo>∑</mo><msup><mrow><mo stretchy="false">(</mo><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo>^</mo></mover><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>λ</mi><mo>∑</mo><msup><mrow><mi>w</mi></mrow><mn>2</mn></msup></math></div>
+    <h4>計算例</h4>
+    <p>変数が1つなら、係数は「<i>x</i> × <i>y</i> の合計 ÷（<i>x</i> の2乗の合計 + <i>λ</i>）」で求まります。<i>x</i> × <i>y</i> の合計が300、<i>x</i> の2乗の合計が100なら、罰がないときの係数は 300 ÷ 100 = 3 です。<i>λ</i> を20にすると 300 ÷ 120 = 2.5、100にすると 300 ÷ 200 = 1.5 に縮みます。どれだけ強くしても、0にはなりません。</p>
+    <h3 id="method-3">2.3 精度を左右するポイント</h3>
+    <h4>罰の強さ</h4>
+    <figure class="movie">
+      <video controls muted playsinline preload="metadata" poster="assets/strength.jpg" src="assets/strength.mp4" aria-label="罰を強めると係数が縮み、使っていないデータでの誤差が途中で最も小さくなることを示す動画"></video>
+      <ol class="chapters" aria-label="場面を選ぶ">
+        <li><button type="button" data-t="0.0">1. 罰を強くすると、係数が0に近づく</button></li>
+        <li><button type="button" data-t="7.5">2. 弱すぎても、強すぎても外れる</button></li>
+        <li><button type="button" data-t="17.0">3. 使っていないデータで、強さを選ぶ</button></li>
+      </ol>
+    </figure>
+    <p>このスキルでは、細かく並べた候補のなかから、検証データの誤差が最も小さくなる強さを自動で選びます。罰は変数の単位に左右されるため、変換のときに、平均0・標準偏差1にそろえます。</p>
+
+    <h2 id="merit">3. メリット</h2>
+    <h3 id="merit-1">3.1 強み</h3>
+    <ul>
+      <li><b>係数が安定する。</b> 似た変数が並んでいても、データが少し違うだけで答えが変わることを防げる。</li>
+      <li><b>全ての変数を残せる。</b> 似た変数どうしで効き目を分け合うため、どれかが勝手に外れることがない。</li>
+      <li><b>変数が多くても動く。</b> 件数より変数のほうが多くても、答えが1つに決まる。</li>
+      <li><b>計算が速い。</b> 式を直接解けるため、強さを何十通り試しても短時間で終わる。</li>
+    </ul>
+    <h3 id="merit-2">3.2 得意なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>似た動きの列が多い表</td><td>効き目を分け合い、係数が暴れない</td></tr>
+        <tr><td>件数に比べて列が多い表</td><td>罰によって、偶然の関係を覚えにくくなる</td></tr>
+        <tr><td>数十〜数千件の、数値が中心の表</td><td>決める値が係数だけなので、少ない件数でも使いやすい</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="merit-3">3.3 得意なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>どの変数も意味があり、外したくない</td><td>係数を0にせず、小さく残す</td></tr>
+        <tr><td>普通の線形回帰で、係数の符号がおかしい</td><td>似た変数どうしの打ち消し合いを抑えられる</td></tr>
+        <tr><td>新しいデータでの当たりやすさを上げたい</td><td>偶然まで覚えるのを抑える。ただし、効果の大きさはデータによる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="demerit">4. デメリット</h2>
+    <h3 id="demerit-1">4.1 弱み</h3>
+    <ul>
+      <li><b>変数は減らない。</b> 全ての係数が残るため、「どれが必要か」には答えられない。</li>
+      <li><b>係数が控えめに出る。</b> 0へ寄せているので、「1増えるといくら変わるか」は実際より小さめになる。</li>
+      <li><b>直線でしか表せない。</b> 曲がった関係や、変数の組み合わせは、自分で列を作らないと扱えない。</li>
+    </ul>
+    <h3 id="demerit-2">4.2 苦手なデータ形式</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>データ</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>外れ値が多い表</td><td>ずれを2乗するため、極端な値に引っ張られる</td></tr>
+        <tr><td>ほとんどの列が無関係な表</td><td>無関係な列にも小さな係数が残る。<a href="../lasso/guide.html">ラッソ回帰</a>のほうが合う</td></tr>
+        <tr><td>画像・音声・文章</td><td>1画素や1文字の重みを足すだけでは、意味をとらえられない</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="demerit-3">4.3 苦手なシチュエーション</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>シチュエーション</th><th>理由</th></tr></thead>
+      <tbody>
+        <tr><td>測る項目を減らしたい</td><td>変数が外れない。<a href="../lasso/guide.html">ラッソ回帰</a>を使う</td></tr>
+        <tr><td>曲がった関係を予測したい</td><td>直線では表せない。<a href="../lightgbm/guide.html">LightGBM</a> などを使う</td></tr>
+        <tr><td>件数が十分にあり、似た変数もない</td><td>罰をつけない線形回帰と、結果がほとんど変わらない</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="cases">5. 活用事例</h2>
+    <h3 id="cases-1">5.1 活用シチュエーション</h3>
+    <div class="scroll key"><table>
+      <thead><tr><th>業種・業務</th><th>使い方</th></tr></thead>
+      <tbody>
+        <tr><td>マーケティング</td><td>同時に増減しやすい複数の広告費と、売上との関係を調べる</td></tr>
+        <tr><td>製造</td><td>互いに連動する多数のセンサーの値から、品質を予測する</td></tr>
+        <tr><td>不動産</td><td>広さ・部屋数など、似た項目が並ぶ表から価格を見積もる</td></tr>
+        <tr><td>研究</td><td>件数が少なく、測定項目が多いデータで予測する</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="cases-2">5.2 具体例</h3>
+    <p>次は、使い方をつかむための想定例です。実在の企業の事例ではありません。</p>
+    <div class="scroll key"><table>
+      <thead><tr><th>流れ</th><th>内容</th></tr></thead>
+      <tbody>
+        <tr><td>入れるデータ</td><td>週ごとのテレビ・Web・チラシの広告費、気温、売上</td></tr>
+        <tr><td>分かること</td><td>媒体ごとの効き目の目安と、その確からしさ</td></tr>
+        <tr><td>使い方</td><td>似た動きの媒体は、まとめて効き目を読む。媒体ごとの差は、広告費を別々に動かす試験で確かめる</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="compare">6. 他の手法との使い分け</h2>
+    <p>線形モデルの係数が不安定なときに選びます。このスキルの「線形モデル」も、内部では弱い罰を使っています。リッジ回帰では、強さをより細かく選び、罰がない場合との比較と、係数の動きまで示します。</p>
+    <div class="scroll"><table>
+      <thead><tr><th>こんなとき</th><th>選ぶ手法</th></tr></thead>
+      <tbody>
+        <tr><td>似た変数が多く、どれも残したい</td><td><b>リッジ回帰</b></td></tr>
+        <tr><td>使う変数を、自動で絞り込みたい</td><td><a href="../lasso/guide.html">ラッソ回帰</a></td></tr>
+        <tr><td>まず基準となる予測を作りたい</td><td><a href="../linear/guide.html">線形モデル</a></td></tr>
+        <tr><td>似た変数を、少ない軸にまとめたい</td><td><a href="../pca/guide.html">主成分分析</a></td></tr>
+        <tr><td>曲がった関係や組み合わせがある</td><td><a href="../lightgbm/guide.html">LightGBM</a></td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="read">7. 結果の読み方</h2>
+    <h3 id="read-1">7.1 レポートの見方</h3>
+    <div class="scroll"><table>
+      <thead><tr><th>見るところ</th><th>読み方</th></tr></thead>
+      <tbody>
+        <tr><td>判定</td><td>単純な基準より、どれだけ誤差が小さいか</td></tr>
+        <tr><td>正則化なしとの比較</td><td>差が小さければ、このデータでは罰の効果も小さい</td></tr>
+        <tr><td>係数と95%の区間</td><td>区間が0をまたぐ変数は、プラスかマイナスかも決めきれない</td></tr>
+        <tr><td>罰の強さと係数の図</td><td>破線が選ばれた強さ。弱い側で線が大きく動く変数は、似た変数と打ち消し合っている</td></tr>
+      </tbody>
+    </table></div>
+    <h3 id="read-2">7.2 誤解しやすい点</h3>
+    <div class="note"><p>係数が小さい変数を「効かない」とは言えません。似た変数と効き目を分け合って、小さくなっていることがあります。また、係数は予測に使う重みで、「その変数を動かせば結果が変わる」という意味ではありません。</p></div>
+
+    <h2 id="run">8. このスキルでの実行</h2>
+    <h3 id="run-1">8.1 Claudeへの頼み方</h3>
+    <p>Claudeに、データと知りたいことを伝えます。手法名を言わなくても、スキルが提案します。</p>
+    <ul>
+      <li>「似た変数が多いので、係数が安定する方法で分析して」</li>
+      <li>「リッジ回帰で売上を予測して」</li>
+    </ul>
+    <h3 id="run-2">8.2 コマンドと主な設定</h3>
+<pre><code># 1. 手法が求める形に変換する
+python references/data-conversion/scripts/convert.py data.csv --method ridge --target 売上 --out prepared
+
+# 2. 解析し、レポートを作る
+python references/ridge/scripts/train.py --data prepared --out results</code></pre>
+    <p>変換の内容は、<a href="../data-conversion/guide.html">データ変換の解説</a>にまとめています。</p>
+    <p>罰の強さは自動で選ばれます。指定するときは、2のコマンドに <code>--penalty 10</code> のように付けます。新しいデータを予測するときは、<code>predict.py</code> を使います。</p>
+
+    <h2 id="words">9. 用語</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>用語</th><th>意味</th></tr></thead>
+      <tbody>
+        <tr><td>正則化</td><td>係数が大きくなりすぎないように、罰をつけること</td></tr>
+        <tr><td>L2正則化</td><td>係数の2乗の合計を罰にする方法。リッジ回帰のこと</td></tr>
+        <tr><td>多重共線性</td><td>似た動きの変数が並び、係数の割り振りが定まらない状態</td></tr>
+        <tr><td>標準化</td><td>平均0・標準偏差1にそろえ、単位の違いをなくすこと</td></tr>
+      </tbody>
+    </table></div>
+  </main>
+</div>
+<script src="../../assets/guide.js"></script>
+</body>
+</html>

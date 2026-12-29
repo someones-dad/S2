@@ -51,6 +51,21 @@ def main() -> None:
     for i, k in enumerate(label):
         image[i, 1 + 2 * k:3 + 2 * k, :] += 0.6
     np.savez(out / "images.npz", X=image, y=label)
+
+    # 4. 決め方を求める問題: 施策の選択、発注計画、予算の配分、仕事の順番、回る順番
+    cost = rng.integers(5, 40, 20)
+    pd.DataFrame({"施策": [f"施策{i + 1:02d}" for i in range(20)], "分類": rng.choice(["広告", "店舗", "Web"], 20), "費用": cost,
+                  "人数": rng.integers(1, 6, 20), "利益": (cost * rng.uniform(0.8, 2.2, 20)).round()}).to_csv(out / "projects.csv", index=False)
+    pd.DataFrame({"週": [f"{i + 1}週" for i in range(12)], "需要": rng.integers(20, 90, 12)}).to_csv(out / "demand.csv", index=False)
+    spend = np.arange(0, 60, 10)
+    pd.DataFrame([[name, *(top * (1 - np.exp(-spend / bend))).round(1)] for name, top, bend in
+                  (("検索広告", 90, 18), ("SNS", 60, 8), ("テレビ", 160, 45), ("チラシ", 40, 12))],
+                 columns=["媒体", *map(str, spend)]).to_csv(out / "budget.csv", index=False)
+    hours = rng.integers(2, 12, 12)
+    pd.DataFrame({"仕事": [f"仕事{i + 1:02d}" for i in range(12)], "所要時間": hours, "期限": rng.integers(8, 70, 12),
+                  "重み": rng.integers(1, 5, 12)}).to_csv(out / "jobs.csv", index=False)
+    pd.DataFrame({"場所": ["本社", *(f"訪問先{i + 1:02d}" for i in range(24))], "x": rng.uniform(0, 100, 25).round(1),
+                  "y": rng.uniform(0, 100, 25).round(1)}).to_csv(out / "places.csv", index=False)
     print("作成しました:", ", ".join(sorted(p.name for p in out.glob("*") if p.is_file())), "→", out.resolve())
 
 

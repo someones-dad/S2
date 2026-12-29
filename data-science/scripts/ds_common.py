@@ -22,7 +22,7 @@ def fail(message: str) -> None:
 
 def check_packages() -> None:
     """不足があれば、長いトレースバックの代わりに導入方法だけを示す。"""
-    needed = {"numpy": "numpy", "pandas": "pandas", "sklearn": "scikit-learn", "matplotlib": "matplotlib",
+    needed = {"numpy": "numpy", "pandas": "pandas", "scipy": "scipy", "sklearn": "scikit-learn", "matplotlib": "matplotlib",
               "lightgbm": "lightgbm", "openpyxl": "openpyxl", "pyarrow": "pyarrow"}
     missing = [name for module, name in needed.items() if importlib.util.find_spec(module) is None]
     if missing:

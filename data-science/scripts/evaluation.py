@@ -261,6 +261,8 @@ class Report:
         self.heading("設定")
         self.table(["項目", "値"], list(settings.items()))
         target = f" / 目的変数: {self.meta['target'] or '配列で指定'}" if self.meta["classes"] or self.meta["task"] in ("regression", "forecast") else ""
+        forecast = self.meta["task"] == "forecast"
+        size = self.meta.get("summary") or (f"{self.meta['shape'][0]}{'時点' if forecast else '件'} × {'系列' if forecast else '特徴量'}{self.meta['shape'][-1]}")
         (self.out / "report.html").write_text(f"""<!doctype html><html lang="ja"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{self.title}</title><style>
 body{{font:16px/1.8 "Hiragino Sans","Yu Gothic","Noto Sans JP",Meiryo,sans-serif;color:#191919;background:#fff;max-width:880px;margin:0 auto;padding:40px 20px 80px}}
@@ -268,6 +270,6 @@ h1{{font-size:28px;line-height:1.4;margin:0 0 8px}}h2{{font-size:20px;margin:48p
 .lead{{font-size:18px;border-top:2px solid #257de0;padding-top:16px;margin-top:24px}}.wrap{{overflow-x:auto}}
 table{{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}}th,td{{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid #e4e4e4;vertical-align:top}}
 th{{font-weight:600}}img{{max-width:100%;height:auto}}</style>
-<h1>{self.title}</h1><p>データ: {html.escape(self.meta['source'])}（{self.meta['shape'][0]}{'時点' if self.meta['task'] == 'forecast' else '件'} × {'系列' if self.meta['task'] == 'forecast' else '特徴量'}{self.meta['shape'][-1]}）{html.escape(target)}</p>
+<h1>{self.title}</h1><p>データ: {html.escape(self.meta['source'])}（{html.escape(size)}）{html.escape(target)}</p>
 <p class="lead">{html.escape(verdict)}</p>{''.join(self.parts)}</html>""", encoding="utf-8")
         print("レポート:", (self.out / "report.html").resolve())

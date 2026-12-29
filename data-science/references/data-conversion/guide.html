@@ -77,7 +77,7 @@
     <div class="note"><p>窓は「行の数」で数えます。日付が抜けていると、間隔の違うデータが混ざります。抜けている日を先に補ってください。</p></div>
 
     <h3>系列を丸ごと渡す手法もある</h3>
-    <p><a href="../holt-winters/guide.html">Holt-Winters法</a>は、切り出しをせず、時系列をそのまま受け取ります。このときの形は (時点数, 系列数) です。3店舗の500日分なら (500, 3) になります。</p>
+    <p><a href="../holt-winters/guide.html">Holt-Winters法</a>、<a href="../arima/guide.html">ARIMA</a>、<a href="../sarima/guide.html">SARIMA</a> は、切り出しをせず、時系列をそのまま受け取ります。このときの形は (時点数, 系列数) です。3店舗の500日分なら (500, 3) になります。</p>
     <p>変換では、日付の間隔（日・平日のみ・週・月など）を調べ、抜けている日を欠損として埋め、等間隔に並べます。1件ずつの明細は、<code>--freq day --aggregate sum</code> で日ごとの合計にまとめられます。</p>
 
     <h2 id="vector">長さと次元をそろえる</h2>
@@ -110,15 +110,15 @@
     </table></div>
 
     <h2 id="spec">手法ごとの仕様を読み、変換を切り替える</h2>
-    <p>各手法のフォルダにある <code>method.json</code> に、受け取れる形が書かれています。変換プログラムはこれを読むため、手法が増えても同じコマンドで使えます。</p>
+    <p>各手法のフォルダにある <code>method.json</code> に、受け取れる形が書かれています。変換プログラムはこれを読むため、手法が増えても同じコマンドで使えます。数理最適化・動的計画法・モンテカルロ木探索は、データから学ぶ手法ではないため、変換を使わず、元の表を直接読みます。</p>
     <div class="scroll"><table>
       <thead><tr><th>手法</th><th><code>layout</code><br>次元</th><th><code>categorical</code><br>カテゴリ</th><th><code>missing</code><br>欠損</th><th><code>scaling</code><br>大きさ</th></tr></thead>
       <tbody>
         <tr><td>LightGBM</td><td><code>tabular_2d</code></td><td><code>codes</code></td><td><code>allow</code></td><td><code>none</code></td></tr>
         <tr><td>ランダムフォレスト</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>none</code></td></tr>
         <tr><td>決定木</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>none</code></td></tr>
-        <tr><td>線形モデル</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>
-        <tr><td>Holt-Winters法</td><td><code>series_2d</code></td><td>—</td><td><code>allow</code></td><td>—</td></tr>
+        <tr><td>線形モデル・リッジ回帰・ラッソ回帰</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>
+        <tr><td>Holt-Winters法・ARIMA・SARIMA</td><td><code>series_2d</code></td><td>—</td><td><code>allow</code></td><td>—</td></tr>
         <tr><td>k-means</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>
         <tr><td>HDBSCAN</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>
         <tr><td>主成分分析</td><td><code>tabular_2d</code></td><td><code>onehot</code></td><td><code>impute</code></td><td><code>standard</code></td></tr>

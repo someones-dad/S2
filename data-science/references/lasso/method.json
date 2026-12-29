@@ -1,0 +1,28 @@
+{
+  "id": "lasso",
+  "name": "ラッソ回帰（L1正則化）",
+  "summary": "役に立たない変数の係数をちょうど0にする線形回帰。予測しながら、使う変数を自動で絞り込む。",
+  "tasks": [
+    "regression",
+    "binary",
+    "multiclass"
+  ],
+  "requires_target": true,
+  "min_rows": 40,
+  "recommended_rows": 200,
+  "good_for": [
+    "変数が多く、効くものは一部だけと思われるデータ",
+    "測る項目や入力欄を減らしたい場合"
+  ],
+  "not_for": [
+    "曲がった関係や変数の組み合わせが強いデータ",
+    "似た変数が多く、どれも残したい場合（ridge）"
+  ],
+  "input": {
+    "layout": "tabular_2d",
+    "dtype": "float64",
+    "categorical": "onehot",
+    "missing": "impute",
+    "scaling": "standard"
+  }
+}

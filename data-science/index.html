@@ -11,7 +11,7 @@
   <main class="index">
     <h1>データサイエンス 解説一覧</h1>
     <p class="lead">手法の仕組みを、動画と文章で説明しています。見たい項目を選んでください。</p>
-    <h2>解析手法</h2>
+    <h2>数値の予測・分類</h2>
     <a class="entry" href="references/decision-tree/guide.html">
       <img src="references/decision-tree/assets/grow.jpg" alt="" width="1280" height="720">
       <div>
@@ -22,44 +22,14 @@
         <p class="count">動画2本つきの解説を開く</p>
       </div>
     </a>
-    <a class="entry" href="references/hdbscan/guide.html">
-      <img src="references/hdbscan/assets/density.jpg" alt="" width="1280" height="720">
+    <a class="entry" href="references/lasso/guide.html">
+      <img src="references/lasso/assets/zero.jpg" alt="" width="1280" height="720">
       <div>
-        <h3>HDBSCAN（密度によるグループ分け）</h3>
-        <p>点が密集している場所をグループとみなす手法。グループの数を決めなくてよく、どこにも属さない外れ値も分けられる。</p>
-        <p><b>できること</b>: 似たものどうしのグループ分け</p>
-        <p><b>向くデータ</b>: 細長い形や、大きさの違うグループ、外れ値が混ざったデータ、グループの数が見当もつかない場合</p>
+        <h3>ラッソ回帰（L1正則化）</h3>
+        <p>役に立たない変数の係数をちょうど0にする線形回帰。予測しながら、使う変数を自動で絞り込む。</p>
+        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
+        <p><b>向くデータ</b>: 変数が多く、効くものは一部だけと思われるデータ、測る項目や入力欄を減らしたい場合</p>
         <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/holt-winters/guide.html">
-      <img src="references/holt-winters/assets/parts.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>Holt-Winters法（時系列予測）</h3>
-        <p>過去の動きを「水準・傾向・周期」に分け、新しい値ほど重く見て、この先を何時点もまとめて予測する手法。</p>
-        <p><b>できること</b>: 時系列のこの先の予測</p>
-        <p><b>向くデータ</b>: 1行＝1時点の時系列（日・週・月ごとの売上や来客数など）、曜日や季節の周期がはっきりしたデータ、予測したい値の履歴しかない場合</p>
-        <p class="count">動画3本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/isolation-forest/guide.html">
-      <img src="references/isolation-forest/assets/isolate.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>Isolation Forest（異常検知）</h3>
-        <p>無作為に区切ったとき、少ない回数で孤立するデータを異常とみなす手法。正解がなくても使える。</p>
-        <p><b>できること</b>: 異常の候補探し</p>
-        <p><b>向くデータ</b>: 不正・故障・入力ミスの候補探し、変数が多く、異常の形が分からない場合</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
-    <a class="entry" href="references/kmeans/guide.html">
-      <img src="references/kmeans/assets/steps.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>k-means（クラスタリング）</h3>
-        <p>似たデータどうしを、指定した数のグループに分ける手法。顧客の類型化などに使う。</p>
-        <p><b>できること</b>: 似たものどうしのグループ分け</p>
-        <p><b>向くデータ</b>: 顧客や商品の類型化、数値が中心のデータ</p>
-        <p class="count">動画3本つきの解説を開く</p>
       </div>
     </a>
     <a class="entry" href="references/lightgbm/guide.html">
@@ -82,16 +52,6 @@
         <p class="count">動画3本つきの解説を開く</p>
       </div>
     </a>
-    <a class="entry" href="references/pca/guide.html">
-      <img src="references/pca/assets/axis.jpg" alt="" width="1280" height="720">
-      <div>
-        <h3>主成分分析（PCA）</h3>
-        <p>多くの変数を、情報をなるべく失わずに少数の軸へまとめる手法。全体像の把握や可視化に使う。</p>
-        <p><b>できること</b>: 多くの変数の要約</p>
-        <p><b>向くデータ</b>: 互いに関連する数値の変数が多いデータ、2次元の図で全体像を見たい場合</p>
-        <p class="count">動画2本つきの解説を開く</p>
-      </div>
-    </a>
     <a class="entry" href="references/random-forest/guide.html">
       <img src="references/random-forest/assets/forest.jpg" alt="" width="1280" height="720">
       <div>
@@ -102,12 +62,125 @@
         <p class="count">動画2本つきの解説を開く</p>
       </div>
     </a>
-    <h2>全手法に共通</h2>
+    <a class="entry" href="references/ridge/guide.html">
+      <img src="references/ridge/assets/shrink.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>リッジ回帰（L2正則化）</h3>
+        <p>係数の2乗に罰を与え、係数の暴れを抑える線形回帰。似た変数が多くても、全ての変数を残したまま安定して予測する。</p>
+        <p><b>できること</b>: 数値の予測、2つに分類、3つ以上に分類</p>
+        <p><b>向くデータ</b>: 似た動きの変数が多いデータ、件数に比べて変数が多いデータ、変数を削らずに係数を安定させたい場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <h2>時系列の予測</h2>
+    <a class="entry" href="references/arima/guide.html">
+      <img src="references/arima/assets/steps.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>ARIMA（時系列予測）</h3>
+        <p>直前の値との差を取って動きを落ち着かせ、過去の値と過去の予測の外れから、この先を予測する手法。周期は扱わない。</p>
+        <p><b>できること</b>: 時系列のこの先の予測</p>
+        <p><b>向くデータ</b>: 曜日や季節の周期がない時系列、直近の動きがしばらく尾を引くデータ</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/holt-winters/guide.html">
+      <img src="references/holt-winters/assets/parts.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>Holt-Winters法（時系列予測）</h3>
+        <p>過去の動きを「水準・傾向・周期」に分け、新しい値ほど重く見て、この先を何時点もまとめて予測する手法。</p>
+        <p><b>できること</b>: 時系列のこの先の予測</p>
+        <p><b>向くデータ</b>: 1行＝1時点の時系列（日・週・月ごとの売上や来客数など）、曜日や季節の周期がはっきりしたデータ、予測したい値の履歴しかない場合</p>
+        <p class="count">動画3本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/sarima/guide.html">
+      <img src="references/sarima/assets/seasonal.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>SARIMA（季節ARIMA）</h3>
+        <p>ARIMAに「1周期前との関係」を加え、曜日や季節の周期がある時系列のこの先を予測する手法。</p>
+        <p><b>できること</b>: 時系列のこの先の予測</p>
+        <p><b>向くデータ</b>: 曜日や季節の周期があり、直近の動きも尾を引く時系列、式の形で説明や検定をしたい場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <h2>グループ分け・要約・異常の発見</h2>
+    <a class="entry" href="references/hdbscan/guide.html">
+      <img src="references/hdbscan/assets/density.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>HDBSCAN（密度によるグループ分け）</h3>
+        <p>点が密集している場所をグループとみなす手法。グループの数を決めなくてよく、どこにも属さない外れ値も分けられる。</p>
+        <p><b>できること</b>: 似たものどうしのグループ分け</p>
+        <p><b>向くデータ</b>: 細長い形や、大きさの違うグループ、外れ値が混ざったデータ、グループの数が見当もつかない場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/isolation-forest/guide.html">
+      <img src="references/isolation-forest/assets/isolate.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>Isolation Forest（異常検知）</h3>
+        <p>無作為に区切ったとき、少ない回数で孤立するデータを異常とみなす手法。正解がなくても使える。</p>
+        <p><b>できること</b>: 異常の候補探し</p>
+        <p><b>向くデータ</b>: 不正・故障・入力ミスの候補探し、変数が多く、異常の形が分からない場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/kmeans/guide.html">
+      <img src="references/kmeans/assets/steps.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>k-means（クラスタリング）</h3>
+        <p>似たデータどうしを、指定した数のグループに分ける手法。顧客の類型化などに使う。</p>
+        <p><b>できること</b>: 似たものどうしのグループ分け</p>
+        <p><b>向くデータ</b>: 顧客や商品の類型化、数値が中心のデータ</p>
+        <p class="count">動画3本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/pca/guide.html">
+      <img src="references/pca/assets/axis.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>主成分分析（PCA）</h3>
+        <p>多くの変数を、情報をなるべく失わずに少数の軸へまとめる手法。全体像の把握や可視化に使う。</p>
+        <p><b>できること</b>: 多くの変数の要約</p>
+        <p><b>向くデータ</b>: 互いに関連する数値の変数が多いデータ、2次元の図で全体像を見たい場合</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <h2>最適な決め方を求める</h2>
+    <a class="entry" href="references/dynamic-programming/guide.html">
+      <img src="references/dynamic-programming/assets/backward.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>動的計画法</h3>
+        <p>順に決めていく問題を小さな問題に分け、同じ計算を使い回して、最善の決め方をもれなく求める手法。</p>
+        <p><b>できること</b>: 順に決める問題の最適な決め方</p>
+        <p><b>向くデータ</b>: 発注計画、予算の配分、少数の仕事の順番（目安は18件まで）、途中の状態が限られ、運の要素もある問題</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/mcts/guide.html">
+      <img src="references/mcts/assets/search.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>モンテカルロ木探索（MCTS）</h3>
+        <p>最後まで試す計算を何度も繰り返し、有望な手を多く試しながら、良い決め方を探す手法。</p>
+        <p><b>できること</b>: 順に決める問題の最適な決め方</p>
+        <p><b>向くデータ</b>: 組み合わせが多すぎて、全ては調べられない順番決めや経路、動きを試せる（シミュレーションできる）ゲームや計画</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <a class="entry" href="references/optimization/guide.html">
+      <img src="references/optimization/assets/region.jpg" alt="" width="1280" height="720">
+      <div>
+        <h3>数理最適化（線形計画・整数計画）</h3>
+        <p>予算や人数などの制約を守りながら、利益や費用の合計が最も良くなる組み合わせを、計算で求める手法。</p>
+        <p><b>できること</b>: 制約の中での最適な組み合わせ</p>
+        <p><b>向くデータ</b>: 予算内での施策・商品の選択、生産量や配分、割り当て、シフト、制約と目的を、足し算の式で書ける問題</p>
+        <p class="count">動画2本つきの解説を開く</p>
+      </div>
+    </a>
+    <h2>共通の準備</h2>
     <a class="entry" href="references/data-conversion/guide.html">
       <img src="references/data-conversion/assets/table.jpg" alt="" width="1280" height="720">
       <div>
         <h3>データ変換</h3>
-        <p>表・時系列・画像などの入力を、各手法が受け取れる次元・長さ・型にそろえる方法。どの手法でも最初に行う。</p>
+        <p>表・時系列・画像などの入力を、各手法が受け取れる次元・長さ・型にそろえる方法。予測・グループ分けなどの手法で、最初に行う。</p>
         <p class="count">動画3本つきの解説を開く</p>
       </div>
     </a>
